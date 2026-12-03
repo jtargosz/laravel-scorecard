@@ -1,0 +1,26 @@
+# Local test containers. Each PHP version keeps its own vendor/ in a volume,
+# so the lowest and the newest dependency sets never overwrite each other.
+services:
+  php81:
+    build:
+      context: docker
+      args:
+        PHP_VERSION: "8.1"
+    volumes:
+      - .:/app
+      - vendor81:/app/vendor
+      - composer-cache:/root/.composer/cache
+  php86:
+    build:
+      context: docker
+      args:
+        PHP_VERSION: "8.6"
+    volumes:
+      - .:/app
+      - vendor86:/app/vendor
+      - composer-cache:/root/.composer/cache
+
+volumes:
+  vendor81:
+  vendor86:
+  composer-cache:

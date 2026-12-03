@@ -1,0 +1,78 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    name: L${{ matrix.laravel }} PHP ${{ matrix.php }} ${{ matrix.os }} ${{ matrix.stability }} ${{ matrix.extra }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { laravel: "9.*", testbench: "7.*", php: "8.1", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "9.*", testbench: "7.*", php: "8.2", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "9.*", testbench: "7.*", php: "8.1", os: ubuntu-latest, stability: prefer-lowest, extra: "", experimental: false }
+          - { laravel: "10.*", testbench: "8.*", php: "8.1", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "10.*", testbench: "8.*", php: "8.3", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "10.*", testbench: "8.*", php: "8.1", os: ubuntu-latest, stability: prefer-lowest, extra: "", experimental: false }
+          - { laravel: "10.*", testbench: "8.*", php: "8.3", os: ubuntu-latest, stability: prefer-stable, extra: "nikic/php-parser:^4.18", experimental: false }
+          - { laravel: "11.*", testbench: "9.*", php: "8.2", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "11.*", testbench: "9.*", php: "8.4", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "11.*", testbench: "9.*", php: "8.2", os: ubuntu-latest, stability: prefer-lowest, extra: "", experimental: false }
+          - { laravel: "12.*", testbench: "10.*", php: "8.2", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "12.*", testbench: "10.*", php: "8.5", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "12.*", testbench: "10.*", php: "8.2", os: ubuntu-latest, stability: prefer-lowest, extra: "", experimental: false }
+          - { laravel: "13.*", testbench: "11.*", php: "8.3", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "13.*", testbench: "11.*", php: "8.6", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "13.*", testbench: "11.*", php: "8.3", os: ubuntu-latest, stability: prefer-lowest, extra: "", experimental: false }
+          - { laravel: "13.*", testbench: "11.*", php: "8.4", os: windows-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "dev-master", testbench: "dev-master", php: "8.6", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: true }
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_sqlite, fileinfo, zip
+          coverage: none
+
+      - name: Pin Laravel and Testbench
+        run: >
+          composer require --dev --no-interaction --no-update
+          "laravel/framework:${{ matrix.laravel }}"
+          "orchestra/testbench:${{ matrix.testbench }}"
+          ${{ matrix.extra }}
+
+      - name: Allow dev stability for the next Laravel
+        if: matrix.experimental
+        run: composer config minimum-stability dev
+
+      - name: Install dependencies
+        run: composer update --${{ matrix.stability }} --prefer-dist --no-interaction -W
+
+      - name: Run tests
+        run: php vendor/phpunit/phpunit/phpunit
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+      - run: composer update --prefer-dist --no-interaction
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --memory-limit=-1 --no-progress
