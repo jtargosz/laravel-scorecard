@@ -34,8 +34,71 @@ final class ConsoleRenderer
 
         $this->renderScores($report, $output);
         $this->renderFailed($report, $output);
+        $this->renderSuggestions($report, $output);
+        $this->renderSuppressed($report, $output);
         $this->renderErrors($report, $output);
         $this->renderSummary($report, $output);
+        $this->renderNotes($report, $output);
+    }
+
+    private function renderSuggestions(Report $report, OutputInterface $output): void
+    {
+        $suggestions = $report->suggestions();
+
+        if ($suggestions === []) {
+            return;
+        }
+
+        $output->writeln(sprintf('  <options=bold>Suggestions (%d)</> <fg=gray>optional, not counted in the score</>', count($suggestions)));
+
+        foreach ($suggestions as $run) {
+            $output->writeln(sprintf('  <fg=gray>-</> <options=bold>%s</>  %s', $this->e($run->check->id()), $this->e($run->check->title())));
+
+            $steps = $run->check->fixSteps();
+            if ($steps !== []) {
+                $output->writeln('      <fg=gray>'.$this->e($steps[0]).'</>');
+            }
+        }
+
+        $output->writeln('');
+    }
+
+    private function renderSuppressed(Report $report, OutputInterface $output): void
+    {
+        $runs = $report->withSuppressed();
+
+        if ($runs === []) {
+            return;
+        }
+
+        $count = array_sum(array_map(static fn (CheckRun $run): int => count($run->result->suppressed), $runs));
+        $output->writeln(sprintf('  <options=bold>Silenced by the team (%d)</> <fg=gray>scorecard-ignore comments and ignore rules, not counted</>', $count));
+
+        foreach ($runs as $run) {
+            foreach ($run->result->suppressed as $suppressed) {
+                $output->writeln(sprintf(
+                    '  <fg=gray>%s  %s  %s</>',
+                    $this->e($run->check->id()),
+                    $this->e((string) $report->location($suppressed->issue)),
+                    $this->e($suppressed->reason.($suppressed->source === 'config' ? ' (config/scorecard.php)' : ''))
+                ));
+            }
+        }
+
+        $output->writeln('');
+    }
+
+    private function renderNotes(Report $report, OutputInterface $output): void
+    {
+        if ($report->notes === []) {
+            return;
+        }
+
+        foreach ($report->notes as $note) {
+            $output->writeln('  <fg=yellow>Note:</> '.$this->e($note));
+        }
+
+        $output->writeln('');
     }
 
     private function renderScores(Report $report, OutputInterface $output): void
@@ -75,7 +138,10 @@ final class ConsoleRenderer
 
     private function renderFailed(Report $report, OutputInterface $output): void
     {
-        $failed = $report->withStatus(Status::Failed);
+        $failed = array_values(array_filter(
+            $report->withStatus(Status::Failed),
+            static fn (CheckRun $run): bool => $run->check->severity() !== Severity::Suggestion
+        ));
 
         if ($failed === []) {
             $output->writeln('  <fg=green>'.($this->unicode ? '✓' : 'OK').' No failed checks.</>');
@@ -96,20 +162,25 @@ final class ConsoleRenderer
             $check = $run->check;
             $severity = $check->severity();
 
+            $impact = $report->impact($run);
+
             $output->writeln(sprintf(
-                '  <fg=%s>%s %s</> <options=bold>%s</>  %s',
+                '  <fg=%s>%s %s</> <options=bold>%s</>  %s%s',
                 $this->severityColor($severity),
                 $this->unicode ? '✗' : 'x',
                 str_pad($severity->value, 10),
                 $this->e($check->id()),
-                $this->e($check->title())
+                $this->e($check->title()),
+                $impact !== null && $impact > 0 ? ' <fg=gray>(overall +'.$impact.')</>' : ''
             ));
 
             $issues = $run->result->issues;
 
-            foreach (array_slice($issues, 0, self::MAX_ISSUES_PER_CHECK) as $issue) {
-                $location = $issue->location();
-                $output->writeln('      '.$this->e($issue->message).($location !== null ? ' <fg=gray>('.$this->e($location).')</>' : ''));
+            foreach (array_slice($issues, 0, self::MAX_ISSUES_PER_CHECK, true) as $index => $issue) {
+                $location = $report->location($issue);
+                $output->writeln('      '.$this->e($issue->message)
+                    .($location !== null ? ' <fg=gray>('.$this->e($location).')</>' : '')
+                    .($report->isBaselined($run, $index) ? ' <fg=gray>[baseline]</>' : ''));
             }
 
             if (count($issues) > self::MAX_ISSUES_PER_CHECK) {
@@ -149,15 +220,29 @@ final class ConsoleRenderer
         $productionOnly = array_filter($skipped, static fn (CheckRun $run): bool => $run->result->reason === Runner::PRODUCTION_ONLY);
         $otherSkipped = array_filter($skipped, static fn (CheckRun $run): bool => $run->result->reason !== Runner::PRODUCTION_ONLY);
 
+        $suggestions = count($report->suggestions());
+
         $output->writeln(sprintf(
-            '  <fg=gray>%d checks: %d passed, %d failed, %d skipped, %d disabled, %d errors</>',
+            '  <fg=gray>%d %s: %d passed, %d failed, %d skipped, %d disabled, %d errors%s</>',
             count($report->runs),
+            count($report->runs) === 1 ? 'check' : 'checks',
             count($report->withStatus(Status::Passed)),
-            count($report->withStatus(Status::Failed)),
+            count($report->withStatus(Status::Failed)) - $suggestions,
             count($skipped),
             count($report->withStatus(Status::Disabled)),
-            count($report->withStatus(Status::Error))
+            count($report->withStatus(Status::Error)),
+            $suggestions > 0 ? sprintf(', %d %s', $suggestions, $suggestions === 1 ? 'suggestion' : 'suggestions') : ''
         ));
+
+        if ($report->baselineFile !== null) {
+            $output->writeln(sprintf(
+                '  <fg=gray>Baseline %s: %d known, %d new %s.</>',
+                $this->e($report->baselineFile),
+                $report->knownIssueCount(),
+                $report->newIssueCount(),
+                $report->newIssueCount() === 1 ? 'issue' : 'issues'
+            ));
+        }
 
         foreach ($otherSkipped as $run) {
             $output->writeln(sprintf('  <fg=gray>Skipped %s: %s</>', $this->e($run->check->id()), $this->e((string) $run->result->reason)));

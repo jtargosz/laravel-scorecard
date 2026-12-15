@@ -20,7 +20,21 @@ services:
       - vendor86:/app/vendor
       - composer-cache:/root/.composer/cache
 
+  # Runs the package against real open source apps (tests/bin/real-app.sh),
+  # which need more extensions than the package itself.
+  apps:
+    build:
+      context: docker
+      args:
+        PHP_VERSION: "8.4"
+        EXTRA_EXTENSIONS: "intl gd bcmath exif pdo_mysql pdo_pgsql pcntl sockets redis"
+    volumes:
+      - .:/app
+      - realapps:/tmp/real
+      - composer-cache:/root/.composer/cache
+
 volumes:
+  realapps:
   vendor81:
   vendor86:
   composer-cache:

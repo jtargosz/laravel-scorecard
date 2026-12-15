@@ -39,6 +39,38 @@ abstract class Check
         return false;
     }
 
+    /**
+     * How often a reported issue is a real problem: very-high, high, medium
+     * or low. Code Scanning sorts results by it. Code checks that cannot see
+     * where a value comes from report medium.
+     */
+    public function precision(): string
+    {
+        return 'very-high';
+    }
+
+    /**
+     * Safe code or settings the check still reports, for the docs.
+     *
+     * @return list<string>
+     */
+    public function falsePositives(): array
+    {
+        return [];
+    }
+
+    /** Checks that query the database are skipped with --ci. */
+    public function needsDatabase(): bool
+    {
+        return false;
+    }
+
+    /** Checks that call external services are skipped with --offline. */
+    public function needsNetwork(): bool
+    {
+        return false;
+    }
+
     /** Command that confirms the fix. */
     public function verify(): string
     {

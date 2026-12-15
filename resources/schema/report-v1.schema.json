@@ -1,0 +1,181 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/jtargosz/laravel-scorecard/blob/main/resources/schema/report-v1.schema.json",
+  "title": "Laravel Scorecard report, schema version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "scoreModel", "tool", "app", "profile", "generatedAt", "scores", "summary", "baseline", "checks", "notes"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "scoreModel": { "type": "integer", "minimum": 1 },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "const": "laravel-scorecard" },
+        "version": { "type": "string" }
+      }
+    },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["laravel", "php", "environment"],
+      "properties": {
+        "laravel": { "type": "string" },
+        "php": { "type": "string" },
+        "environment": { "type": "string" }
+      }
+    },
+    "profile": { "enum": ["production", "development"] },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["security", "performance", "reliability", "overall"],
+      "properties": {
+        "security": { "$ref": "#/definitions/score" },
+        "performance": { "$ref": "#/definitions/score" },
+        "reliability": { "$ref": "#/definitions/score" },
+        "overall": { "$ref": "#/definitions/score" }
+      }
+    },
+    "summary": {
+      "description": "Checks per status. The counts other than total add up to total.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "passed", "failed", "suggestions", "skipped", "error", "disabled"],
+      "properties": {
+        "total": { "$ref": "#/definitions/count" },
+        "passed": { "$ref": "#/definitions/count" },
+        "failed": {
+          "description": "Failed checks that count in the score. Failed suggestions are counted in suggestions.",
+          "$ref": "#/definitions/count"
+        },
+        "suggestions": {
+          "description": "Failed checks with severity suggestion. They never change the score.",
+          "$ref": "#/definitions/count"
+        },
+        "skipped": { "$ref": "#/definitions/count" },
+        "error": { "$ref": "#/definitions/count" },
+        "disabled": { "$ref": "#/definitions/count" }
+      }
+    },
+    "baseline": {
+      "description": "The baseline in use. Known issues still count in the score, only new ones fail --fail-on.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "known", "new"],
+          "properties": {
+            "file": { "type": "string" },
+            "known": { "$ref": "#/definitions/count" },
+            "new": { "$ref": "#/definitions/count" }
+          }
+        }
+      ]
+    },
+    "checks": { "type": "array", "items": { "$ref": "#/definitions/check" } },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  },
+  "definitions": {
+    "score": {
+      "description": "0-100, or null when the category has no scored checks (n/a).",
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "count": { "type": "integer", "minimum": 0 },
+    "nullableString": { "type": ["string", "null"] },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "category", "severity", "status", "reason", "impact", "productionOnly", "precision", "why", "fix", "verify", "suppressed", "issues"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "title": { "type": "string" },
+        "category": { "enum": ["security", "performance", "reliability"] },
+        "severity": { "enum": ["critical", "high", "medium", "low", "suggestion"] },
+        "status": { "enum": ["passed", "failed", "skipped", "error", "disabled"] },
+        "reason": {
+          "description": "Why the check was skipped, disabled or crashed.",
+          "$ref": "#/definitions/nullableString"
+        },
+        "impact": {
+          "description": "Overall points gained when this failed check passes. Null unless failed.",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "productionOnly": { "type": "boolean" },
+        "precision": {
+          "description": "How often an issue of this check is a real problem.",
+          "enum": ["very-high", "high", "medium", "low"]
+        },
+        "why": { "type": "string" },
+        "fix": { "type": "array", "items": { "type": "string" } },
+        "verify": { "type": "string" },
+        "suppressed": {
+          "description": "Issues silenced with scorecard-ignore comments. They do not count.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["message", "file", "line", "reason", "source"],
+            "properties": {
+              "message": { "type": "string" },
+              "file": { "$ref": "#/definitions/nullableString" },
+              "line": { "type": ["integer", "null"], "minimum": 1 },
+              "reason": { "type": "string", "minLength": 1 },
+              "source": {
+                "description": "comment: a scorecard-ignore comment; config: an ignore rule in config/scorecard.php.",
+                "enum": ["comment", "config"]
+              }
+            }
+          }
+        },
+        "issues": { "type": "array", "items": { "$ref": "#/definitions/issue" } }
+      }
+    },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["message", "file", "line", "snippet", "configKey", "config", "fingerprint", "baselined"],
+      "properties": {
+        "message": { "type": "string" },
+        "file": {
+          "description": "Path relative to the project root, with forward slashes.",
+          "$ref": "#/definitions/nullableString"
+        },
+        "line": { "type": ["integer", "null"], "minimum": 1 },
+        "snippet": { "$ref": "#/definitions/nullableString" },
+        "configKey": { "$ref": "#/definitions/nullableString" },
+        "config": {
+          "description": "Where the config value is set. Never contains the value.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["key", "file", "line", "env", "envExampleLine"],
+              "properties": {
+                "key": { "type": "string" },
+                "file": { "$ref": "#/definitions/nullableString" },
+                "line": { "type": ["integer", "null"], "minimum": 1 },
+                "env": { "$ref": "#/definitions/nullableString" },
+                "envExampleLine": { "type": ["integer", "null"], "minimum": 1 }
+              }
+            }
+          ]
+        },
+        "fingerprint": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "baselined": {
+          "description": "The issue is in the baseline, so it does not fail --fail-on.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

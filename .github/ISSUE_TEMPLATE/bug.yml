@@ -1,0 +1,24 @@
+name: Bug
+description: A crash, a check with status "error", or wrong output
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include the command and its output. Remove secrets and private paths.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: laravel-scorecard 0.1.0, Laravel 13.46, PHP 8.4, Windows 11
+    validations:
+      required: true

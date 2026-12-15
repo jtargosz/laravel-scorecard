@@ -1,0 +1,32 @@
+name: False positive
+description: A check reports safe code or a correct setting
+labels: ["false positive"]
+body:
+  - type: input
+    id: check
+    attributes:
+      label: Check id
+      placeholder: sql-injection-raw
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code or config that is reported
+      description: The smallest sample that still triggers it. Remove anything private.
+      render: php
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is safe
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: laravel-scorecard 0.1.0, Laravel 13.46, PHP 8.4
+    validations:
+      required: true

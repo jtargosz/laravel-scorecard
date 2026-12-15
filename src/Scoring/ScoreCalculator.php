@@ -3,6 +3,7 @@
 namespace Jtargosz\Scorecard\Scoring;
 
 use Jtargosz\Scorecard\Checks\Category;
+use Jtargosz\Scorecard\Checks\CheckResult;
 use Jtargosz\Scorecard\Checks\Status;
 use Jtargosz\Scorecard\Engine\CheckRun;
 
@@ -44,6 +45,26 @@ final class ScoreCalculator
     }
 
     /**
+     * How many points the overall score gains when this one check passes.
+     * Zero when a cap from another failing check hides the gain.
+     *
+     * @param  list<CheckRun>  $runs
+     */
+    public function impact(array $runs, CheckRun $failed): int
+    {
+        $before = $this->calculate($runs)->overall ?? 0;
+
+        $fixed = array_map(
+            static fn (CheckRun $run): CheckRun => $run === $failed
+                ? new CheckRun($run->check, CheckResult::passed())
+                : $run,
+            $runs
+        );
+
+        return max(0, ($this->calculate($fixed)->overall ?? 0) - $before);
+    }
+
+    /**
      * @param  list<CheckRun>  $runs
      */
     private function categoryScore(array $runs): ?int
@@ -54,6 +75,11 @@ final class ScoreCalculator
 
         foreach ($runs as $run) {
             $weight = $run->check->severity()->weight();
+
+            // Suggestions weigh nothing, so they do not make a category scored.
+            if ($weight === 0) {
+                continue;
+            }
 
             if ($run->result->status === Status::Passed) {
                 $passed += $weight;
@@ -68,7 +94,7 @@ final class ScoreCalculator
             return null;
         }
 
-        $score = $passed + $failed === 0 ? 100 : (int) round(100 * $passed / ($passed + $failed));
+        $score = (int) round(100 * $passed / ($passed + $failed));
 
         return $this->applyCaps($score, $runs);
     }

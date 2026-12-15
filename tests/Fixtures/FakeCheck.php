@@ -18,7 +18,15 @@ final class FakeCheck extends Check
         private ?CheckResult $result = null,
         private bool $onlyInProduction = false,
         private ?Throwable $throws = null,
+        private bool $network = false,
+        private bool $database = false,
+        private ?Throwable $titleThrows = null,
     ) {}
+
+    public function needsDatabase(): bool
+    {
+        return $this->database;
+    }
 
     public function id(): string
     {
@@ -27,6 +35,11 @@ final class FakeCheck extends Check
 
     public function title(): string
     {
+        // Only renderers read the title, so this fails while the report is written.
+        if ($this->titleThrows !== null) {
+            throw $this->titleThrows;
+        }
+
         return 'Fake check '.$this->checkId;
     }
 
@@ -53,6 +66,11 @@ final class FakeCheck extends Check
     public function productionOnly(): bool
     {
         return $this->onlyInProduction;
+    }
+
+    public function needsNetwork(): bool
+    {
+        return $this->network;
     }
 
     public function run(Context $context): CheckResult

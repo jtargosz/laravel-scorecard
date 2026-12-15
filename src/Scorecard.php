@@ -8,6 +8,13 @@ final class Scorecard
 {
     public const PACKAGE = 'jtargosz/laravel-scorecard';
 
+    public const REPOSITORY_URL = 'https://github.com/jtargosz/laravel-scorecard';
+
+    public static function docsUrl(string $checkId): string
+    {
+        return self::REPOSITORY_URL.'/blob/main/docs/checks/'.$checkId.'.md';
+    }
+
     public static function version(): string
     {
         if (class_exists(InstalledVersions::class) && InstalledVersions::isInstalled(self::PACKAGE)) {

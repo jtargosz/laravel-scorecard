@@ -1,0 +1,107 @@
+name: fresh skeletons
+
+# Installs the package into a fresh laravel/laravel app for every supported
+# major version and checks that the report is valid and scores 100.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  skeleton:
+    name: laravel/laravel ${{ matrix.laravel }} on PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { laravel: "9", php: "8.1" }
+          - { laravel: "10", php: "8.1" }
+          - { laravel: "11", php: "8.2" }
+          - { laravel: "12", php: "8.2" }
+          - { laravel: "13", php: "8.3" }
+          - { laravel: "13", php: "8.6" }
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_sqlite, fileinfo, zip
+          coverage: none
+
+      - name: Install package dev dependencies (schema validator)
+        run: composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Create skeleton, install package, check report
+        env:
+          SKELETON_DIR: ${{ runner.temp }}/skeleton
+        run: sh tests/bin/skeleton.sh ${{ matrix.laravel }}
+
+      - name: Larastan and Scorecard side by side
+        if: matrix.laravel == '10' || matrix.laravel == '12' || matrix.laravel == '13'
+        env:
+          SKELETON_DIR: ${{ runner.temp }}/skeleton
+        run: sh tests/bin/larastan.sh ${{ matrix.laravel }}
+
+      - name: Follow the production fix plan, performance must reach 100
+        env:
+          SKELETON_DIR: ${{ runner.temp }}/deploy
+        run: sh tests/bin/production-deploy.sh ${{ matrix.laravel }}
+
+      - name: Boost guideline and skill, MCP server
+        if: matrix.laravel == '12' || matrix.laravel == '13'
+        env:
+          SKELETON_DIR: ${{ runner.temp }}/agent
+        run: sh tests/bin/agent-demo.sh ${{ matrix.laravel }}
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scorecard-laravel-${{ matrix.laravel }}-php-${{ matrix.php }}
+          path: |
+            ${{ runner.temp }}/skeleton/scorecard*.json
+            ${{ runner.temp }}/deploy/scorecard*.json
+          if-no-files-found: ignore
+
+  starter-kit:
+    name: ${{ matrix.kit }} on PHP 8.4
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The starter kits that `laravel new` offers. Their views and routes
+        # are what most new apps start from, so they must score 100 too.
+        kit:
+          - laravel/livewire-starter-kit
+          - laravel/react-starter-kit
+          - laravel/vue-starter-kit
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, pdo_sqlite, fileinfo, zip
+          coverage: none
+
+      - name: Install package dev dependencies (schema validator)
+        run: composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Create the app, install package, check report
+        env:
+          SKELETON_DIR: ${{ runner.temp }}/kit
+        run: sh tests/bin/starter-kit.sh ${{ matrix.kit }}

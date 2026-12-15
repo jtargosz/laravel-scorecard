@@ -7,6 +7,9 @@ on:
   schedule:
     - cron: "0 6 * * 1"
 
+permissions:
+  contents: read
+
 defaults:
   run:
     shell: bash
@@ -20,13 +23,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { laravel: "9.*", testbench: "7.*", php: "8.1", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
-          - { laravel: "9.*", testbench: "7.*", php: "8.2", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
-          - { laravel: "9.*", testbench: "7.*", php: "8.1", os: ubuntu-latest, stability: prefer-lowest, extra: "", experimental: false }
-          - { laravel: "10.*", testbench: "8.*", php: "8.1", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
-          - { laravel: "10.*", testbench: "8.*", php: "8.3", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
-          - { laravel: "10.*", testbench: "8.*", php: "8.1", os: ubuntu-latest, stability: prefer-lowest, extra: "", experimental: false }
-          - { laravel: "10.*", testbench: "8.*", php: "8.3", os: ubuntu-latest, stability: prefer-stable, extra: "nikic/php-parser:^4.18", experimental: false }
+          - { laravel: "^9.52", testbench: "7.*", php: "8.1", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "^9.52", testbench: "7.*", php: "8.2", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "^9.52", testbench: "7.*", php: "8.1", os: ubuntu-latest, stability: prefer-lowest, extra: "", experimental: false }
+          - { laravel: "^10.48", testbench: "8.*", php: "8.1", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "^10.48", testbench: "8.*", php: "8.3", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
+          - { laravel: "^10.48", testbench: "8.*", php: "8.1", os: ubuntu-latest, stability: prefer-lowest, extra: "", experimental: false }
+          - { laravel: "^10.48", testbench: "8.*", php: "8.3", os: ubuntu-latest, stability: prefer-stable, extra: "nikic/php-parser:^4.18", experimental: false }
           - { laravel: "11.*", testbench: "9.*", php: "8.2", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
           - { laravel: "11.*", testbench: "9.*", php: "8.4", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
           - { laravel: "11.*", testbench: "9.*", php: "8.2", os: ubuntu-latest, stability: prefer-lowest, extra: "", experimental: false }
@@ -37,10 +40,12 @@ jobs:
           - { laravel: "13.*", testbench: "11.*", php: "8.6", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: false }
           - { laravel: "13.*", testbench: "11.*", php: "8.3", os: ubuntu-latest, stability: prefer-lowest, extra: "", experimental: false }
           - { laravel: "13.*", testbench: "11.*", php: "8.4", os: windows-latest, stability: prefer-stable, extra: "", experimental: false }
-          - { laravel: "dev-master", testbench: "dev-master", php: "8.6", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: true }
+          # The next Laravel: framework master with Testbench 12.x-dev, which requires it.
+          # Testbench has no dev-master version.
+          - { laravel: "dev-master", testbench: "12.x-dev", php: "8.6", os: ubuntu-latest, stability: prefer-stable, extra: "", experimental: true }
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -48,12 +53,16 @@ jobs:
           extensions: mbstring, pdo_sqlite, fileinfo, zip
           coverage: none
 
+      # laravel/framework and nikic/php-parser are runtime requirements, Testbench a dev one.
       - name: Pin Laravel and Testbench
-        run: >
-          composer require --dev --no-interaction --no-update
-          "laravel/framework:${{ matrix.laravel }}"
-          "orchestra/testbench:${{ matrix.testbench }}"
-          ${{ matrix.extra }}
+        run: |
+          composer require --no-interaction --no-update "laravel/framework:${{ matrix.laravel }}" ${{ matrix.extra }}
+          composer require --dev --no-interaction --no-update "orchestra/testbench:${{ matrix.testbench }}"
+
+      # laravel/mcp needs Laravel 12.41+, so it is added only here, never to composer.json.
+      - name: Add laravel/mcp for the MCP tests
+        if: matrix.laravel != '^9.52' && matrix.laravel != '^10.48' && matrix.laravel != '11.*'
+        run: composer require --dev --no-interaction --no-update laravel/mcp
 
       - name: Allow dev stability for the next Laravel
         if: matrix.experimental
@@ -68,11 +77,12 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
           coverage: none
+      - run: composer require --dev --no-interaction --no-update laravel/mcp
       - run: composer update --prefer-dist --no-interaction
       - run: vendor/bin/pint --test
       - run: vendor/bin/phpstan analyse --memory-limit=-1 --no-progress

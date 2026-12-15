@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org). The score model and the JSON report have their own versions (`scoreModel` and `schemaVersion` in the report); a change to either is listed here.
+
+## [Unreleased]
+
+## [0.1.0] - unreleased
+
+First release.
+
+- `php artisan scorecard` with 40 checks for security, performance and reliability, scores from 0 to 100 per category and overall (score model 1).
+- Development and production profiles.
+- Output formats: console, `json` (schema version 1), `agent` (Markdown fix plan), `sarif` (SARIF 2.1.0) and `github` (workflow annotations), plus `--badge` for an SVG badge.
+- `--only`, `--except`, `--fail-under`, `--fail-on`, `--ci`, `--offline`, `--composer`.
+- `php artisan scorecard:baseline` and baseline support for existing projects.
+- `scorecard-ignore` comments and ignore rules in `config/scorecard.php`, each with a required reason.
+- Laravel Boost guideline and skill; MCP server with `run_scorecard`, `run_check` and `explain_check` on Laravel 12.41+ with laravel/mcp.
+- Laravel 9.52+, 10.48+, 11, 12 and 13; PHP 8.1 to 8.6; nikic/php-parser 4 and 5.

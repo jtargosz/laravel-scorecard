@@ -87,6 +87,17 @@ class ScoreCalculatorTest extends TestCase
         $this->assertSame(100, $scores->overall);
     }
 
+    public function test_a_category_with_only_suggestions_is_not_applicable(): void
+    {
+        $scores = $this->score([
+            $this->checkRun(Category::Security, Severity::Medium, Status::Passed),
+            $this->checkRun(Category::Performance, Severity::Suggestion, Status::Failed),
+        ]);
+
+        $this->assertNull($scores->category(Category::Performance));
+        $this->assertSame(100, $scores->overall);
+    }
+
     public function test_skipped_disabled_and_errored_checks_do_not_count(): void
     {
         $scores = $this->score([
@@ -144,6 +155,36 @@ class ScoreCalculatorTest extends TestCase
 
         $this->assertSame(49, $scores->category(Category::Security));
         $this->assertSame(49, $scores->overall);
+    }
+
+    public function test_impact_is_the_overall_gain_when_the_check_passes(): void
+    {
+        $failed = $this->checkRun(Category::Security, Severity::Critical, Status::Failed);
+        $runs = [
+            $failed,
+            $this->checkRun(Category::Performance, Severity::Medium, Status::Passed),
+            $this->checkRun(Category::Reliability, Severity::Medium, Status::Passed),
+        ];
+
+        // Overall 0 + 100 + 100 = 66.7, capped at 49. Fixed: 100.
+        $this->assertSame(49, $this->score($runs)->overall);
+        $this->assertSame(51, (new ScoreCalculator)->impact($runs, $failed));
+    }
+
+    public function test_impact_is_zero_when_another_cap_hides_the_gain(): void
+    {
+        // Security 49 (capped), performance 92, reliability 100: mean 80, capped at 49.
+        // Fixing the low check gives a mean of 83, still capped at 49.
+        $low = $this->checkRun(Category::Performance, Severity::Low, Status::Failed);
+        $runs = [
+            ...$this->times(20, Category::Security, Severity::Critical, Status::Passed),
+            $this->checkRun(Category::Security, Severity::Critical, Status::Failed),
+            ...$this->times(4, Category::Performance, Severity::Medium, Status::Passed),
+            $low,
+            $this->checkRun(Category::Reliability, Severity::Medium, Status::Passed),
+        ];
+
+        $this->assertSame(0, (new ScoreCalculator)->impact($runs, $low));
     }
 
     /**
