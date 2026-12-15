@@ -64,17 +64,58 @@ final class StorageLink extends Check
 
             $path = $context->relativePath($link);
 
+            // realpath() keeps results in a cache, which is stale when the link changed.
+            clearstatcache(true, $link);
+
             if ($this->isBroken($link)) {
                 $issues[] = new Issue(sprintf('The link %s is broken.', $path), file: $path);
             } elseif (! file_exists($link)) {
                 $issues[] = new Issue(sprintf('The link %s does not exist.', $path), file: $path);
-            } elseif (realpath($link) !== realpath($target)) {
+            } elseif (! $this->pointsTo($link, $target)) {
                 // realpath() also resolves junctions, which Windows uses for these links.
                 $issues[] = new Issue(sprintf('%s does not point to %s.', $path, $context->relativePath($target)), file: $path);
             }
         }
 
         return $issues === [] ? CheckResult::passed() : CheckResult::failed(...$issues);
+    }
+
+    /**
+     * realpath() also resolves junctions, which Windows uses for these links.
+     * The target the link names is compared too, because Windows may spell
+     * the same directory differently (case, short names such as RUNNER~1).
+     */
+    private function pointsTo(string $link, string $target): bool
+    {
+        $resolved = realpath($link);
+
+        if ($resolved !== false && $resolved === realpath($target)) {
+            return true;
+        }
+
+        $named = is_link($link) ? @readlink($link) : false;
+
+        return $named !== false && self::samePath(self::withoutPrefix($named), $target);
+    }
+
+    private static function samePath(string $a, string $b): bool
+    {
+        $normalize = static fn (string $path): string => rtrim(str_replace('\\', '/', $path), '/');
+
+        return DIRECTORY_SEPARATOR === '\\'
+            ? strcasecmp($normalize($a), $normalize($b)) === 0
+            : $normalize($a) === $normalize($b);
+    }
+
+    /**
+     * Windows may name a link target with the \\?\ or \??\ prefix of its
+     * file API, which file_exists() does not understand.
+     */
+    private static function withoutPrefix(string $target): string
+    {
+        $target = (string) preg_replace('~^(\\\\\\\\\?\\\\|\\\\\?\?\\\\)UNC\\\\~', '\\\\\\\\', $target);
+
+        return (string) preg_replace('~^(\\\\\\\\\?\\\\|\\\\\?\?\\\\)~', '', $target);
     }
 
     /**
@@ -97,10 +138,7 @@ final class StorageLink extends Check
             return false;
         }
 
-        // Windows may name the target with the \\?\ or \??\ prefix of its
-        // file API, which file_exists() does not understand.
-        $target = (string) preg_replace('~^(\\\\\\\\\?\\\\|\\\\\?\?\\\\)UNC\\\\~', '\\\\\\\\', $target);
-        $target = (string) preg_replace('~^(\\\\\\\\\?\\\\|\\\\\?\?\\\\)~', '', $target);
+        $target = self::withoutPrefix($target);
 
         if (preg_match('~^([a-zA-Z]:[\\\\/]|[\\\\/])~', $target) !== 1) {
             $target = dirname($link).DIRECTORY_SEPARATOR.$target;
