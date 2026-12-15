@@ -64,7 +64,7 @@ final class StorageLink extends Check
 
             $path = $context->relativePath($link);
 
-            if (is_link($link) && ! file_exists($link)) {
+            if ($this->isBroken($link)) {
                 $issues[] = new Issue(sprintf('The link %s is broken.', $path), file: $path);
             } elseif (! file_exists($link)) {
                 $issues[] = new Issue(sprintf('The link %s does not exist.', $path), file: $path);
@@ -75,6 +75,33 @@ final class StorageLink extends Check
         }
 
         return $issues === [] ? CheckResult::passed() : CheckResult::failed(...$issues);
+    }
+
+    /**
+     * A link whose target is gone. On Windows file_exists() is true for such
+     * a link to a directory, so the target the link names is checked too.
+     */
+    private function isBroken(string $link): bool
+    {
+        if (! is_link($link)) {
+            return false;
+        }
+
+        if (! file_exists($link)) {
+            return true;
+        }
+
+        $target = @readlink($link);
+
+        if ($target === false) {
+            return false;
+        }
+
+        if (preg_match('~^([a-zA-Z]:[\\\\/]|[\\\\/])~', $target) !== 1) {
+            $target = dirname($link).DIRECTORY_SEPARATOR.$target;
+        }
+
+        return ! file_exists($target);
     }
 
     private function hasFiles(string $directory): bool
