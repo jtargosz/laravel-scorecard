@@ -91,7 +91,8 @@ class ReliabilityChecksTest extends TestCase
 
         $this->removeLink($link);
         symlink($target, $link);
-        $this->assertSame(Status::Passed, $this->runCheck(new StorageLink)->status);
+        $result = $this->runCheck(new StorageLink);
+        $this->assertSame(Status::Passed, $result->status, implode(' ', array_map(fn ($issue) => $issue->message, $result->issues)).' readlink: '.var_export(@readlink($link), true));
         $this->removeLink($link);
     }
 

@@ -97,6 +97,11 @@ final class StorageLink extends Check
             return false;
         }
 
+        // Windows may name the target with the \\?\ or \??\ prefix of its
+        // file API, which file_exists() does not understand.
+        $target = (string) preg_replace('~^(\\\\\\\\\?\\\\|\\\\\?\?\\\\)UNC\\\\~', '\\\\\\\\', $target);
+        $target = (string) preg_replace('~^(\\\\\\\\\?\\\\|\\\\\?\?\\\\)~', '', $target);
+
         if (preg_match('~^([a-zA-Z]:[\\\\/]|[\\\\/])~', $target) !== 1) {
             $target = dirname($link).DIRECTORY_SEPARATOR.$target;
         }
