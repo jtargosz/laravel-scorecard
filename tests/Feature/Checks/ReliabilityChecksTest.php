@@ -80,8 +80,13 @@ class ReliabilityChecksTest extends TestCase
 
         $this->assertStringEndsWith('does not point to '.str_replace('\\', '/', $target).'.', $this->runCheck(new StorageLink)->issues[0]->message);
 
+        // A broken link: Windows cannot link to a target that does not exist,
+        // so the target is removed after the link is made.
         $this->removeLink($link);
-        symlink($base.DIRECTORY_SEPARATOR.'gone', $link);
+        $gone = $base.DIRECTORY_SEPARATOR.'gone';
+        mkdir($gone);
+        symlink($gone, $link);
+        rmdir($gone);
         $this->assertStringEndsWith('public-storage is broken.', $this->runCheck(new StorageLink)->issues[0]->message);
 
         $this->removeLink($link);

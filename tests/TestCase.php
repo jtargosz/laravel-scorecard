@@ -42,6 +42,11 @@ abstract class TestCase extends Orchestra
         // Scores must not depend on today's date or on the PHP and Laravel
         // of the test run. Versions missing from the data count as supported.
         $app->instance(SupportPolicy::class, new SupportPolicy(['verified_at' => 'tests', 'laravel' => [], 'php' => []]));
+
+        // The code checks scan Testbench's skeleton. Its bootstrap/app.php
+        // calls Env::get() in Testbench 8.13 and 9.0, the lowest versions in
+        // CI, so env-call-outside-config would fail only there.
+        $app['config']->set('scorecard.exclude', [...Context::DEFAULT_EXCLUDE, 'bootstrap/app.php']);
     }
 
     protected function context(Profile $profile = Profile::Development): Context
