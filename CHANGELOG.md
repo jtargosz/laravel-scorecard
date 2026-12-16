@@ -4,13 +4,13 @@ All notable changes to this project are documented here. The project follows [Se
 
 ## [Unreleased]
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-16
 
 First release.
 
 - `php artisan scorecard` with 40 checks for security, performance and reliability, scores from 0 to 100 per category and overall (score model 1).
 - Development and production profiles.
-- Output formats: console, `json` (schema version 1), `agent` (Markdown fix plan), `sarif` (SARIF 2.1.0) and `github` (workflow annotations), plus `--badge` for an SVG badge.
+- Output formats: console, `json` (schema version 1), `agent` (Markdown fix plan), `sarif` (SARIF 2.1.0) and `github` (workflow annotations), plus `--badge` for an SVG badge and `--badge-json` for a shields.io endpoint badge.
 - `--only`, `--except`, `--fail-under`, `--fail-on`, `--ci`, `--offline`, `--composer`.
 - `php artisan scorecard:baseline` and baseline support for existing projects.
 - `scorecard-ignore` comments and ignore rules in `config/scorecard.php`, each with a required reason.

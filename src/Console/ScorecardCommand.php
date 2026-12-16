@@ -11,6 +11,7 @@ use Jtargosz\Scorecard\Report\GithubRenderer;
 use Jtargosz\Scorecard\Report\JsonRenderer;
 use Jtargosz\Scorecard\Report\Report;
 use Jtargosz\Scorecard\Report\SarifRenderer;
+use Jtargosz\Scorecard\Report\ShieldsBadge;
 use Jtargosz\Scorecard\Report\SvgBadge;
 use Jtargosz\Scorecard\Report\Terminal;
 use Jtargosz\Scorecard\Scorecard;
@@ -33,6 +34,7 @@ class ScorecardCommand extends Command
         {--format=console : Output format: console, json, agent, sarif or github}
         {--output= : Write the report to this file instead of the terminal}
         {--badge= : Also write an SVG badge with the overall score to this file}
+        {--badge-json= : Also write the overall score as a shields.io endpoint badge (JSON) to this file}
         {--only= : Run only these check ids, comma-separated}
         {--except= : Skip these check ids, comma-separated}
         {--fail-under= : Exit with code 1 when the overall score is below this number (0-100)}
@@ -188,29 +190,46 @@ class ScorecardCommand extends Command
 
         $badge = $this->option('badge');
 
-        if (! is_string($badge) || $badge === '') {
-            return null;
+        if (is_string($badge) && $badge !== '') {
+            if (! $this->writeFile($badge, SvgBadge::render($report->scores->overall))) {
+                return $this->invalid(sprintf('Could not write the badge to %s.', $badge));
+            }
+
+            $this->fileWritten(sprintf(
+                "Badge written to %s. Add it to your README:\n[![Laravel Scorecard](%s)](%s)",
+                $badge,
+                str_replace('\\', '/', $badge),
+                Scorecard::REPOSITORY_URL
+            ), $format, $toFile);
         }
 
-        if (! $this->writeFile($badge, SvgBadge::render($report->scores->overall))) {
-            return $this->invalid(sprintf('Could not write the badge to %s.', $badge));
+        $endpoint = $this->option('badge-json');
+
+        if (is_string($endpoint) && $endpoint !== '') {
+            if (! $this->writeFile($endpoint, ShieldsBadge::render($report->scores->overall))) {
+                return $this->invalid(sprintf('Could not write the badge data to %s.', $endpoint));
+            }
+
+            $this->fileWritten(sprintf(
+                'Badge data written to %s. Publish it and show it with https://img.shields.io/endpoint?url=<URL of the file>.',
+                $endpoint
+            ), $format, $toFile);
         }
 
-        $message = sprintf(
-            "Badge written to %s. Add it to your README:\n[![Laravel Scorecard](%s)](%s)",
-            $badge,
-            str_replace('\\', '/', $badge),
-            Scorecard::REPOSITORY_URL
-        );
+        return null;
+    }
 
-        // Keep stdout clean when it carries a JSON, SARIF or agent report.
+    /**
+     * A message about a written file. Stdout stays clean when it carries a
+     * JSON, SARIF or agent report.
+     */
+    private function fileWritten(string $message, string $format, bool $toFile): void
+    {
         if ($format !== 'console' && ! $toFile) {
             $this->output->getErrorStyle()->writeln(OutputFormatter::escape($message));
         } else {
             $this->line(OutputFormatter::escape($message));
         }
-
-        return null;
     }
 
     private function renderToString(Report $report, string $format): string

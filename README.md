@@ -11,11 +11,16 @@ composer require --dev jtargosz/laravel-scorecard
 php artisan scorecard
 ```
 
+![Laravel Scorecard scoring a fresh Laravel 13 app in the terminal](docs/images/scorecard-console.gif)
+
+<details>
+<summary>The same output as text</summary>
+
 A fresh Laravel 13 app with a forgotten `dd()` in a controller, scored with `php artisan scorecard --production`:
 
 ```
   Laravel Scorecard 0.1.0
-  Laravel 13.46.0 | PHP 8.6.0 | env local | profile production
+  Laravel 13.47.0 | PHP 8.6.0 | env local | profile production
 
   ╭─────────────╮ ╭─────────────╮ ╭─────────────╮
   │     49      │ │     45      │ │     89      │
@@ -48,6 +53,8 @@ A fresh Laravel 13 app with a forgotten `dd()` in a controller, scored with `php
   Skipped queue-retry-after: Horizon is not installed.
 ```
 
+</details>
+
 - **40 checks** for security, performance and reliability, each with the file and line, why it matters, how to fix it and a command that confirms the fix.
 - **Scores from 0 to 100** per category, Lighthouse style: a failing critical check keeps the score red, a failing high check keeps it out of green.
 - **Made for AI agents:** a Markdown fix plan ordered by score gain, a Laravel Boost guideline and skill, and an MCP server.
@@ -77,6 +84,7 @@ php artisan scorecard --format=json            # machine-readable report
 php artisan scorecard --format=sarif --output=scorecard.sarif   # GitHub Code Scanning
 php artisan scorecard --format=github          # annotations in GitHub Actions
 php artisan scorecard --badge=.github/scorecard.svg   # README badge with the overall score
+php artisan scorecard --badge-json=badge.json  # the same badge as data for shields.io
 php artisan scorecard --only=app-key-set       # run selected checks
 php artisan scorecard --except=config-cached   # skip selected checks
 php artisan scorecard --fail-under=90          # exit code 1 below 90
@@ -132,6 +140,10 @@ Code checks read the PHP and Blade files in `app`, `bootstrap`, `config`, `datab
 
 - **Any agent:** `php artisan scorecard --format=agent` prints a fix plan ordered by score gain. It starts with rules: fix the cause, do not silence checks, never print secrets. Each item has the problem, up to 20 issues with the file and line (issues not in the baseline first), why it matters, the fix steps and a Verify command.
 - **Laravel Boost:** `php artisan boost:install` offers this package's guideline and the `laravel-scorecard` skill, which walks the agent through fix, verify, repeat.
+- **The loop:** read an item, fix it, run its Verify command. Here done by hand on the same app:
+
+  ![The fix plan, the fix and the Verify command](docs/images/scorecard-fix.gif)
+
 - **MCP (Laravel 12.41+ with laravel/mcp):** the local server `laravel-scorecard` has three read-only tools: `run_scorecard`, `run_check` and `explain_check`. Start it with `php artisan mcp:start laravel-scorecard`.
 
 ## GitHub Actions

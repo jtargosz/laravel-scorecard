@@ -235,6 +235,35 @@ class ScorecardCommandTest extends TestCase
         $this->assertNull(ReportSchema::errors((string) file_get_contents($dir.'/r.json')));
     }
 
+    public function test_badge_json_is_a_shields_endpoint(): void
+    {
+        $dir = $this->temporaryDirectory();
+        $file = $dir.'/badge/scorecard.json';
+
+        $this->assertSame(0, Artisan::call('scorecard', ['--badge-json' => $file]));
+        $this->assertStringContainsString('https://img.shields.io/endpoint?url=', Artisan::output());
+        $this->assertSame(
+            ['schemaVersion' => 1, 'label' => 'laravel scorecard', 'message' => '100', 'color' => '4c1', 'cacheSeconds' => 300],
+            json_decode((string) file_get_contents($file), true)
+        );
+
+        // Both badges at once, next to a report on stdout.
+        $svg = $dir.'/scorecard.svg';
+        config(['app.key' => '']);
+        $this->assertSame(0, Artisan::call('scorecard', ['--format' => 'json', '--badge' => $svg, '--badge-json' => $file]));
+        $this->assertSame('49', json_decode((string) file_get_contents($file), true)['message']);
+        $this->assertStringContainsString('laravel scorecard: 49', (string) file_get_contents($svg));
+    }
+
+    public function test_badge_json_that_cannot_be_written_exits_with_2(): void
+    {
+        $file = $this->temporaryDirectory().'/taken';
+        mkdir($file);
+
+        $this->assertSame(2, Artisan::call('scorecard', ['--badge-json' => $file]));
+        $this->assertStringContainsString('Could not write the badge data to', Artisan::output());
+    }
+
     public function test_sarif_and_github_formats_are_accepted(): void
     {
         $this->assertSame(0, Artisan::call('scorecard', ['--format' => 'sarif']));
