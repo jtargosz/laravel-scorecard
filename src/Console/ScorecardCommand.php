@@ -8,6 +8,7 @@ use Jtargosz\Scorecard\Engine\ReportBuilder;
 use Jtargosz\Scorecard\Report\AgentRenderer;
 use Jtargosz\Scorecard\Report\ConsoleRenderer;
 use Jtargosz\Scorecard\Report\GithubRenderer;
+use Jtargosz\Scorecard\Report\HtmlRenderer;
 use Jtargosz\Scorecard\Report\JsonRenderer;
 use Jtargosz\Scorecard\Report\Report;
 use Jtargosz\Scorecard\Report\SarifRenderer;
@@ -25,13 +26,13 @@ use Throwable;
  */
 class ScorecardCommand extends Command
 {
-    private const FORMATS = ['console', 'json', 'agent', 'sarif', 'github'];
+    private const FORMATS = ['console', 'json', 'agent', 'sarif', 'github', 'html'];
 
     private const FAIL_ON = ['critical', 'high', 'medium', 'low'];
 
     /** @var string */
     protected $signature = 'scorecard
-        {--format=console : Output format: console, json, agent, sarif or github}
+        {--format=console : Output format: console, json, agent, sarif, github or html}
         {--output= : Write the report to this file instead of the terminal}
         {--badge= : Also write an SVG badge with the overall score to this file}
         {--badge-json= : Also write the overall score as a shields.io endpoint badge (JSON) to this file}
@@ -248,6 +249,10 @@ class ScorecardCommand extends Command
 
         if ($format === 'github') {
             return (new GithubRenderer)->render($report);
+        }
+
+        if ($format === 'html') {
+            return (new HtmlRenderer)->render($report);
         }
 
         $buffer = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, false);

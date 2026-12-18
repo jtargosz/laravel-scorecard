@@ -160,7 +160,7 @@ class ScorecardCommandTest extends TestCase
     public function test_an_unknown_format_exits_with_2(): void
     {
         $this->assertSame(2, Artisan::call('scorecard', ['--format' => 'xml']));
-        $this->assertStringContainsString('Use one of: console, json, agent, sarif, github.', Artisan::output());
+        $this->assertStringContainsString('Use one of: console, json, agent, sarif, github, html.', Artisan::output());
     }
 
     public function test_fail_under_sets_the_exit_code(): void
@@ -233,6 +233,21 @@ class ScorecardCommandTest extends TestCase
         // also captures, so the report is checked through --output.
         $this->assertSame(0, Artisan::call('scorecard', ['--format' => 'json', '--output' => $dir.'/r.json', '--badge' => $badge]));
         $this->assertNull(ReportSchema::errors((string) file_get_contents($dir.'/r.json')));
+    }
+
+    public function test_html_format_writes_a_report_to_open_in_a_browser(): void
+    {
+        $file = $this->temporaryDirectory().'/scorecard.html';
+
+        $this->assertSame(0, Artisan::call('scorecard', ['--format' => 'html', '--output' => $file]));
+        $this->assertStringContainsString('Report written to', Artisan::output());
+        $html = (string) file_get_contents($file);
+        $this->assertStringStartsWith("<!DOCTYPE html>\n", $html);
+        $this->assertStringContainsString('<h1>Laravel Scorecard</h1>', $html);
+        $this->assertStringNotContainsString(base64_encode(str_repeat('t', 32)), $html, 'never the app key');
+
+        $this->assertSame(0, Artisan::call('scorecard', ['--format' => 'html']));
+        $this->assertStringStartsWith('<!DOCTYPE html>', Artisan::output());
     }
 
     public function test_badge_json_is_a_shields_endpoint(): void

@@ -83,6 +83,7 @@ php artisan scorecard --format=agent --output=scorecard.md   # fix plan for an A
 php artisan scorecard --format=json            # machine-readable report
 php artisan scorecard --format=sarif --output=scorecard.sarif   # GitHub Code Scanning
 php artisan scorecard --format=github          # annotations in GitHub Actions
+php artisan scorecard --format=html --output=scorecard.html   # report to open in a browser
 php artisan scorecard --badge=.github/scorecard.svg   # README badge with the overall score
 php artisan scorecard --badge-json=badge.json  # the same badge as data for shields.io
 php artisan scorecard --only=app-key-set       # run selected checks
@@ -97,6 +98,14 @@ php artisan scorecard -v                       # also print the run time and pea
 Exit codes: `0` OK, `1` score below `--fail-under` or a new issue at `--fail-on` severity, `2` invalid options or a tool error. A check that crashes is reported as an error and does not change the exit code.
 
 The JSON report follows [`resources/schema/report-v1.schema.json`](resources/schema/report-v1.schema.json).
+
+## HTML report
+
+`--format=html` writes one file with the scores, every failed check with its issues, code and fix steps, and the checks that passed or were skipped. It needs no account and no network, has no scripts, and opens in any browser. In GitHub Actions, upload it as an artifact of the run (see [docs/ci/github-actions.md](docs/ci/github-actions.md)).
+
+![The HTML report of a fresh Laravel 13 app with a forgotten dd()](docs/images/scorecard-html.png)
+
+The report shows where your app is weak, with file names and code. Keep it private: do not publish it on GitHub Pages or any other public site.
 
 ## Profiles
 
@@ -148,7 +157,7 @@ Code checks read the PHP and Blade files in `app`, `bootstrap`, `config`, `datab
 
 ## GitHub Actions
 
-[docs/ci/github-actions.md](docs/ci/github-actions.md) has a workflow with pull request annotations, Code Scanning alerts and a badge that updates itself on every push. The badge of a fresh Laravel app:
+[docs/ci/github-actions.md](docs/ci/github-actions.md) has a workflow with pull request annotations, Code Scanning alerts, an HTML report of each run and a badge that updates itself on every push. The badge of a fresh Laravel app:
 
 ![laravel scorecard: 100](docs/images/badge-example.svg)
 
@@ -191,7 +200,7 @@ Facts from each project's code, README and Packagist page, checked on 16 Decembe
 | Scores | per category and overall, 0-100 | pass percentage | score with a CI threshold |
 | SARIF, PR annotations, badge | yes | not in the README | not in the README |
 | AI agent fix plan, Boost, MCP | yes | no | not in the README |
-| Web dashboard | no | was on laravel-enlightn.com, which no longer loads | ShieldCI platform, with a token |
+| Web dashboard | HTML report in the browser, no account (`--format=html`) | was on laravel-enlightn.com, which no longer loads | ShieldCI platform, with a token |
 
 Enlightn Pro, with 131 checks, was sold on laravel-enlightn.com.
 

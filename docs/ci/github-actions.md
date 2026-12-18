@@ -1,10 +1,11 @@
 # Laravel Scorecard in GitHub Actions
 
-This workflow gives you three things:
+This workflow gives you four things:
 
 - **Annotations in pull requests.** New issues show up on the changed lines and in the run summary. Works in every repository.
 - **Code Scanning alerts.** The SARIF upload lists issues under *Security → Code scanning*. Public repositories get this for free; private ones need GitHub Advanced Security. Without it, remove the two SARIF steps.
 - **A README badge** with the overall score, updated on every push to the default branch. It lives on a branch of its own, so `main` gets no commits. For private repositories, see [Badge in a private repository](#badge-in-a-private-repository).
+- **An HTML report** of every run, to download from the run page and open in a browser.
 
 Save it as `.github/workflows/scorecard.yml`:
 
@@ -73,6 +74,19 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Laravel Scorecard badge"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" scorecard
+
+      # The report to open in a browser, under Artifacts on the run page.
+      - name: HTML report
+        if: always()
+        run: php artisan scorecard --ci --format=html --output=scorecard.html
+
+      - name: Upload the HTML report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: scorecard.html
+          archive: false
+          retention-days: 14
 ```
 
 Then add the badge to your README, with your owner and repository name. [Shields.io](https://shields.io/badges/endpoint-badge) draws it from `badge.json`:
@@ -88,7 +102,8 @@ The badge shows the new score about five minutes after the push, because GitHub 
 - **`--ci`** turns off colors and skips checks that need a database, such as `pending-migrations`. Drop it if the job has a migrated database.
 - **The profile.** CI runs with `APP_ENV=local` from `.env.example`, so production-only checks (debug mode, caches, drivers) are skipped. To score your production settings, run `php artisan scorecard --production` on the server ([Scoring a production server](../../README.md#scoring-a-production-server)), or set the real production values in the job and add `--production`.
 - **`composer audit`** runs once per scorecard run and needs the network. Add `--offline` if your runners have no internet access.
-- **Two runs.** Each run writes one format, so annotations and SARIF take two steps. Both are fast; the slowest part is `composer audit`.
+- **Three runs.** Each run writes one format, so annotations, SARIF and the HTML report take three steps. All are fast; the slowest part is `composer audit`, which each run repeats. Add `--offline` to the HTML step if that time matters.
+- **The HTML report** is a single file without scripts. `archive: false` uploads it as is, so it opens in the browser after the download; downloading artifacts needs a GitHub login with read access to the repository. Do not publish it on GitHub Pages or any other public site: it lists the weak spots of your app, with file names and code.
 - **Annotation limits.** GitHub shows at most 10 errors, 10 warnings and 10 notices per step. Annotations come in fix order, so the issues that cost the most points show first, and the summary annotation says how many did not fit. SARIF and `php artisan scorecard` list every issue.
 - **Dependabot.** If you merge a Dependabot pull request with *Squash and merge*, Dependabot is the author of the commit on `main`. The push run then gets read-only permissions, so the SARIF upload and the badge push fail with `403: Resource not accessible by integration`. The badge step has `continue-on-error`, so the job does not fail for it, and the badge updates on the next push. To avoid the error, merge these pull requests with a merge commit, for example with auto-merge and *Create a merge commit* ([GitHub docs](https://docs.github.com/en/code-security/code-scanning/troubleshooting-code-scanning/resource-not-accessible)). Pull request runs are not affected: GitHub always accepts SARIF uploads from the `pull_request` event, also from forks.
 - **Protected branches.** The badge step pushes only to the `scorecard` branch, so protection rules on `main` do not matter. A ruleset that covers every branch blocks it; exclude `scorecard` from such a ruleset.
@@ -132,12 +147,12 @@ Known issues still lower the score and the badge, so the badge shows the real st
 
 ## What ends up where
 
-| | Annotations (`--format=github`) | SARIF (`--format=sarif`) |
-|---|---|---|
-| Critical, high | error | error, with `security-severity` for security checks |
-| Medium | warning | warning |
-| Low | notice | note |
-| Suggestions | left out | left out |
-| Silenced (`scorecard-ignore`, ignore rules) | left out | left out |
-| In the baseline | left out | `baselineState: unchanged` |
-| Issue without a file | on the config or `.env.example` line, otherwise on the run | on the config or `.env.example` line, otherwise on `composer.json` line 1 |
+| | Annotations (`--format=github`) | SARIF (`--format=sarif`) | HTML report (`--format=html`) |
+|---|---|---|---|
+| Critical, high | error | error, with `security-severity` for security checks | failed, red |
+| Medium | warning | warning | failed, orange |
+| Low | notice | note | failed, orange |
+| Suggestions | left out | left out | own section, not scored |
+| Silenced (`scorecard-ignore`, ignore rules) | left out | left out | own section, with the reason |
+| In the baseline | left out | `baselineState: unchanged` | listed after new issues, marked "known, in the baseline" |
+| Issue without a file | on the config or `.env.example` line, otherwise on the run | on the config or `.env.example` line, otherwise on `composer.json` line 1 | with the config file and env variable |

@@ -23,7 +23,7 @@ If your app uses Larastan for its own analysis, keep it: Laravel Scorecard does 
 | `php artisan enlightn --ci` | `php artisan scorecard --ci` |
 | `php artisan enlightn:baseline` | `php artisan scorecard:baseline` |
 | Run specific analyzers by class name | `php artisan scorecard --only=csrf-protection,app-key-set` |
-| `--report` to the Enlightn web UI (laravel-enlightn.com no longer loads) | `--format=json`, `--format=sarif` for GitHub Code Scanning, `--badge` for the README |
+| `--report` to the Enlightn web UI (laravel-enlightn.com no longer loads) | `--format=html` for a report in the browser, no account; `--format=json`, `--format=sarif` for GitHub Code Scanning, `--badge` for the README |
 
 ## Running in production
 

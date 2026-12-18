@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-iCp2ZncX86lrCy6cDv28xsinUajWST3ID2NIZa1V+fU='; base-uri 'none'; form-action 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<title>Laravel Scorecard: 12 / 100</title>
+<style>:root {
+  --text: #1f2328;
+  --muted: #59636e;
+  --line: #d1d9e0;
+  --bg: #ffffff;
+  --code-bg: #f6f8fa;
+  --link: #0969da;
+  --red: #c5221f;
+  --red-arc: #e05d44;
+  --orange: #a8590b;
+  --orange-arc: #fe7d37;
+  --green: #18794e;
+  --green-arc: #44cc11;
+  --gray-arc: #9f9f9f;
+  --track: #e6e9ec;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e6edf3;
+    --muted: #9198a1;
+    --line: #3d444d;
+    --bg: #0d1117;
+    --code-bg: #161b22;
+    --link: #4493f8;
+    --red: #ff7b72;
+    --orange: #f0a040;
+    --green: #56d364;
+    --track: #262c34;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--bg); }
+
+body {
+  margin: 0 auto;
+  max-width: 1000px;
+  padding: 24px 16px 48px;
+  color: var(--text);
+  background: var(--bg);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+a { color: var(--link); }
+
+code, pre { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+
+h1 { margin: 0; font-size: 20px; font-weight: 600; }
+h2 { margin: 0; font-size: 17px; font-weight: 600; }
+h3 { margin: 24px 0 8px; font-size: 15px; font-weight: 600; }
+h4 { margin: 12px 0 4px; font-size: 13px; font-weight: 600; }
+
+p { margin: 4px 0; }
+
+.meta { color: var(--muted); }
+
+header { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 40px;
+  padding: 20px 0 12px;
+}
+
+.score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 96px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.score:hover .score-label { text-decoration: underline; }
+
+.score-label { margin-top: 4px; }
+
+.counts { padding-bottom: 16px; color: var(--muted); border-bottom: 1px solid var(--line); }
+
+.gauge .track { fill: none; stroke: var(--track); stroke-width: 8; }
+.gauge .arc { fill: none; stroke-width: 8; }
+.gauge .value { font: 600 28px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.gauge-small .value { font-size: 30px; }
+
+.level-red .arc { stroke: var(--red-arc); }
+.level-red .value { fill: var(--red); }
+.level-orange .arc { stroke: var(--orange-arc); }
+.level-orange .value { fill: var(--orange); }
+.level-green .arc { stroke: var(--green-arc); }
+.level-green .value { fill: var(--green); }
+.level-na .value { fill: var(--muted); }
+
+section { padding: 20px 0 8px; border-bottom: 1px solid var(--line); }
+
+.section-head { display: flex; align-items: center; gap: 12px; }
+
+.none { color: var(--muted); }
+
+details { margin: 0; }
+
+summary { cursor: pointer; padding: 6px 0; }
+
+.check { border-top: 1px solid var(--line); }
+.check:first-of-type { border-top: 0; }
+
+.check > summary .title { font-weight: 600; }
+
+.check-body { padding: 0 0 12px 22px; }
+
+.id { color: var(--muted); }
+
+.severity-critical, .severity-high { color: var(--red); }
+.severity-medium, .severity-low { color: var(--orange); }
+.severity-suggestion, .extra { color: var(--muted); }
+
+.mark {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+
+.mark-fail-red, .mark-fail-orange {
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 10px solid var(--red-arc);
+}
+
+.mark-fail-orange { border-bottom-color: var(--orange-arc); }
+
+.mark-pass {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green-arc);
+}
+
+.mark-skip {
+  width: 10px;
+  height: 3px;
+  vertical-align: 3px;
+  background: var(--gray-arc);
+}
+
+ul.issues { margin: 4px 0; padding: 0; list-style: none; }
+ul.issues > li { padding: 6px 0; border-top: 1px solid var(--line); }
+ul.issues > li:first-child { border-top: 0; }
+
+.location { color: var(--muted); }
+
+.known { color: var(--muted); }
+
+pre {
+  margin: 4px 0;
+  padding: 6px 8px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+ol, ul.plain { margin: 4px 0; padding-left: 20px; }
+
+.group { margin-top: 8px; color: var(--muted); }
+.group > summary { color: var(--text); }
+.group li { margin: 2px 0; }
+
+.more > summary { color: var(--link); }
+
+footer { padding-top: 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+<h1>Laravel Scorecard</h1>
+<p class="meta">laravel-scorecard 0.2.0 · Laravel 13.0.0 · PHP 8.4.0 · env local · profile development · 2026-12-01 10:00 UTC</p>
+</header>
+<main>
+<nav class="scores" aria-label="Scores">
+<div class="score"><svg class="gauge level-red" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="96" height="96" role="img" aria-label="Overall: 12 of 100"><circle class="track" cx="50" cy="50" r="42" /><circle class="arc" cx="50" cy="50" r="42" stroke-dasharray="31.67 263.89" transform="rotate(-90 50 50)" /><text class="value" x="50" y="50" text-anchor="middle" dominant-baseline="central">12</text></svg><span class="score-label">Overall</span></div>
+<a class="score" href="#security"><svg class="gauge level-red" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="96" height="96" role="img" aria-label="Security: 23 of 100"><circle class="track" cx="50" cy="50" r="42" /><circle class="arc" cx="50" cy="50" r="42" stroke-dasharray="60.70 263.89" transform="rotate(-90 50 50)" /><text class="value" x="50" y="50" text-anchor="middle" dominant-baseline="central">23</text></svg><span class="score-label">Security</span></a>
+<a class="score" href="#performance"><svg class="gauge level-na" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="96" height="96" role="img" aria-label="Performance: n/a"><circle class="track" cx="50" cy="50" r="42" /><text class="value" x="50" y="50" text-anchor="middle" dominant-baseline="central">n/a</text></svg><span class="score-label">Performance</span></a>
+<a class="score" href="#reliability"><svg class="gauge level-red" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="96" height="96" role="img" aria-label="Reliability: 0 of 100"><circle class="track" cx="50" cy="50" r="42" /><text class="value" x="50" y="50" text-anchor="middle" dominant-baseline="central">0</text></svg><span class="score-label">Reliability</span></a>
+</nav>
+<p class="counts">7 checks: 1 passed, 2 failed, 2 skipped, 0 disabled, 1 error, 1 suggestion</p>
+<section id="security" aria-labelledby="security-title">
+<div class="section-head"><svg class="gauge gauge-small level-red" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="56" height="56" role="img" aria-label="Security: 23 of 100"><circle class="track" cx="50" cy="50" r="42" /><circle class="arc" cx="50" cy="50" r="42" stroke-dasharray="60.70 263.89" transform="rotate(-90 50 50)" /><text class="value" x="50" y="50" text-anchor="middle" dominant-baseline="central">23</text></svg><h2 id="security-title">Security</h2></div>
+<h3>Failed (1)</h3>
+<details class="check" open="open">
+<summary><span class="mark mark-fail-red" aria-hidden="true"></span> <span class="title">Fake check app-key-set</span> <code class="id">app-key-set</code> <span class="severity-critical">critical</span> <span class="extra">overall +38</span></summary>
+<div class="check-body">
+<p>Used in tests.</p>
+<ul class="issues">
+<li><code class="location">config app.key</code><p>APP_KEY is not set.</p></li>
+</ul>
+<h4>How to fix</h4>
+<ol>
+<li>Fix app-key-set.</li>
+</ol>
+<h4>Check the fix</h4>
+<pre><code>php artisan scorecard --only=app-key-set</code></pre>
+<p><a href="https://github.com/jtargosz/laravel-scorecard/blob/main/docs/checks/app-key-set.md" rel="noopener noreferrer">Docs</a></p>
+</div>
+</details>
+<details class="group"><summary><span class="mark mark-pass" aria-hidden="true"></span>Passed (1)</summary>
+<ul class="plain">
+<li>Fake check csrf-protection <code class="id">csrf-protection</code></li>
+</ul>
+</details>
+</section>
+<section id="performance" aria-labelledby="performance-title">
+<div class="section-head"><svg class="gauge gauge-small level-na" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="56" height="56" role="img" aria-label="Performance: n/a"><circle class="track" cx="50" cy="50" r="42" /><text class="value" x="50" y="50" text-anchor="middle" dominant-baseline="central">n/a</text></svg><h2 id="performance-title">Performance</h2></div>
+<p class="none">1 check runs only in production. Add <code>--production</code> to include it.</p>
+</section>
+<section id="reliability" aria-labelledby="reliability-title">
+<div class="section-head"><svg class="gauge gauge-small level-red" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="56" height="56" role="img" aria-label="Reliability: 0 of 100"><circle class="track" cx="50" cy="50" r="42" /><text class="value" x="50" y="50" text-anchor="middle" dominant-baseline="central">0</text></svg><h2 id="reliability-title">Reliability</h2></div>
+<h3>Failed (1)</h3>
+<details class="check" open="open">
+<summary><span class="mark mark-fail-orange" aria-hidden="true"></span> <span class="title">Fake check debug-calls-left</span> <code class="id">debug-calls-left</code> <span class="severity-medium">medium</span> <span class="extra">overall +37</span></summary>
+<div class="check-body">
+<p>Used in tests.</p>
+<ul class="issues">
+<li><code class="location">app/Http/Controllers/UserController.php:12</code><p>dd() left in code.</p><pre><code>dd($user);</code></pre></li>
+</ul>
+<h4>How to fix</h4>
+<ol>
+<li>Fix debug-calls-left.</li>
+</ol>
+<h4>Check the fix</h4>
+<pre><code>php artisan scorecard --only=debug-calls-left</code></pre>
+<p><a href="https://github.com/jtargosz/laravel-scorecard/blob/main/docs/checks/debug-calls-left.md" rel="noopener noreferrer">Docs</a></p>
+</div>
+</details>
+<details class="group"><summary><span class="mark mark-skip" aria-hidden="true"></span>Skipped (1)</summary>
+<ul class="plain">
+<li>Fake check queue-retry-after <code class="id">queue-retry-after</code>: Horizon is not installed.</li>
+</ul>
+</details>
+</section>
+<section id="suggestions">
+<h2>Suggestions (1)</h2>
+<p class="none">Optional, not counted in the score.</p>
+<details class="check">
+<summary><span class="mark mark-skip" aria-hidden="true"></span> <span class="title">Fake check lazy-loading-prevention</span> <code class="id">lazy-loading-prevention</code> <span class="severity-suggestion">suggestion</span></summary>
+<div class="check-body">
+<p>Used in tests.</p>
+<ul class="issues">
+<li><p>Lazy loading is not prevented.</p></li>
+</ul>
+<h4>How to fix</h4>
+<ol>
+<li>Fix lazy-loading-prevention.</li>
+</ol>
+<h4>Check the fix</h4>
+<pre><code>php artisan scorecard --only=lazy-loading-prevention</code></pre>
+<p><a href="https://github.com/jtargosz/laravel-scorecard/blob/main/docs/checks/lazy-loading-prevention.md" rel="noopener noreferrer">Docs</a></p>
+</div>
+</details>
+</section>
+<section id="silenced">
+<h2>Silenced by the team (1)</h2>
+<p class="none">Not counted in the score.</p>
+<ul class="plain">
+<li><code class="id">debug-calls-left</code> <code class="location">app/Support/Debug.php:4</code>: shown on the support page (scorecard-ignore comment)</li>
+</ul>
+</section>
+<section id="crashed">
+<h2>Checks that crashed (1)</h2>
+<p class="none">Not counted in the score. This is a bug in laravel-scorecard, not in the app.</p>
+<ul class="plain">
+<li><code class="id">broken</code>: RuntimeException: boom</li>
+</ul>
+<p><a href="https://github.com/jtargosz/laravel-scorecard/issues/new?template=bug.yml" rel="noopener noreferrer">Report it</a></p>
+</section>
+<section id="notes">
+<h2>Notes</h2>
+<ul class="plain">
+<li>A note for the team.</li>
+</ul>
+</section>
+</main>
+<footer><p>Score model 1: checks count by severity (critical 10, high 5, medium 3, low 1). A failing critical check caps the score at 49, a failing high check at 89, any other failing check at 99. <a href="https://github.com/jtargosz/laravel-scorecard#scores" rel="noopener noreferrer">How scores work</a></p></footer>
+</body>
+</html>

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The project follows [Se
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
+- `--format=html`: a single-file report to open in a browser, with the scores, failed checks with their issues, code and fix steps, and the checks that passed or were skipped. No scripts; its Content-Security-Policy allows only its own stylesheet.
+- The GitHub Actions guide uploads the HTML report as an artifact of each run.
+- The comparison with Enlightn and ShieldCI in the README is updated: Enlightn's repository was archived on 1 January 2026.
+
 ## [0.1.0] - 2026-12-16
 
 First release.
