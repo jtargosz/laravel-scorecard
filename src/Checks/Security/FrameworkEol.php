@@ -26,7 +26,7 @@ final class FrameworkEol extends VersionSupport
     public function fixSteps(): array
     {
         return [
-            'Upgrade one major version at a time with the official guide of the next version, for example https://laravel.com/docs/12.x/upgrade from Laravel 11 to 12. The issue links to the guide for your version.',
+            'Upgrade one major version at a time with the official guide of the next version, for example https://laravel.com/docs/12.x/upgrade from Laravel 11 to 12. The issue names the guide for your version.',
             'Run your tests and `php artisan scorecard` after each step.',
         ];
     }

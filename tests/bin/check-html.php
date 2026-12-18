@@ -45,9 +45,14 @@ if ($active->length > 0) {
     $problems[] = sprintf('%d elements that run or load something.', $active->length);
 }
 
-$attributes = $xpath->query('//@style | //@src | //@*[starts-with(local-name(), "on")]');
+$loaders = $xpath->query('//*[local-name()="base" or local-name()="use" or local-name()="foreignObject" or local-name()="image"] | //*[local-name()="meta"][translate(@http-equiv, "REFSH", "refsh")="refresh"]');
+if ($loaders->length > 0) {
+    $problems[] = sprintf('%d base, use, foreignObject, image or meta refresh elements.', $loaders->length);
+}
+
+$attributes = $xpath->query('//@style | //@src | //@*[starts-with(local-name(), "on")] | //@*[local-name()="href" and namespace-uri()!=""]');
 if ($attributes->length > 0) {
-    $problems[] = sprintf('%d style, src or event attributes.', $attributes->length);
+    $problems[] = sprintf('%d style, src, event or xlink:href attributes.', $attributes->length);
 }
 
 foreach ($xpath->query('//@href') as $href) {

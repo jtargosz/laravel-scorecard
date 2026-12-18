@@ -8,11 +8,13 @@ use DOMElement;
 use DOMXPath;
 use Jtargosz\Scorecard\Baseline\Fingerprint;
 use Jtargosz\Scorecard\Checks\Category;
+use Jtargosz\Scorecard\Checks\Check;
 use Jtargosz\Scorecard\Checks\CheckResult;
 use Jtargosz\Scorecard\Checks\Issue;
 use Jtargosz\Scorecard\Checks\Severity;
 use Jtargosz\Scorecard\Checks\SuppressedIssue;
 use Jtargosz\Scorecard\Engine\CheckRun;
+use Jtargosz\Scorecard\Engine\Context;
 use Jtargosz\Scorecard\Engine\Profile;
 use Jtargosz\Scorecard\Engine\Runner;
 use Jtargosz\Scorecard\Report\HtmlRenderer;
@@ -110,11 +112,11 @@ class HtmlRendererTest extends TestCase
 
     public function test_data_from_the_app_is_printed_as_text(): void
     {
-        $attack = '</code><script>alert(1)</script>"><img src=x onerror=alert(1)>';
+        $attack = '</code><script>alert(1)</script>"><img src=x onerror=alert(1)> `$x` https://evil.example/"onmouseover="x';
         $html = (new HtmlRenderer)->render($this->report([
             new CheckRun(
                 new FakeCheck('x"><img src=x onerror=alert(1)>', Category::Security, Severity::High),
-                CheckResult::failed(new Issue($attack."\xFF\x01", 'resources/views/'.$attack.'.blade.php', 3, '{!! $x !!} '.$attack))
+                CheckResult::failed(new Issue($attack."\xFF\x01\u{FFFE}", 'resources/views/'.$attack.'.blade.php', 3, '{!! $x !!} '.$attack))
             ),
         ]));
         $xpath = $this->xpath($html);
@@ -124,17 +126,130 @@ class HtmlRendererTest extends TestCase
         $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
         $this->assertStringContainsString("\u{FFFD}", $html);
         $this->assertStringNotContainsString("\x01", $html);
+        $this->assertStringNotContainsString("\u{FFFE}", $html, 'XML does not allow it');
         $this->assertStringNotContainsString('<code>$x</code>', $html, 'backticks are formatted only in check metadata');
+        $this->assertStringContainsString('`$x`', $html);
+        $this->assertSame(0, $xpath->query('//*[local-name()="a"][contains(@href, "evil")]')->length, 'links are made only from check metadata');
     }
 
     public function test_check_metadata_gets_code_and_links(): void
     {
-        $html = (new HtmlRenderer)->render($this->report([
-            new CheckRun(new FakeCheck('framework-eol', Category::Security, Severity::High), CheckResult::failed(new Issue('Old.'))),
-        ]));
+        $check = new class extends Check
+        {
+            public function id(): string
+            {
+                return 'metadata';
+            }
 
-        $this->assertStringContainsString('<pre><code>php artisan scorecard --only=framework-eol</code></pre>', $html);
-        $this->assertStringContainsString('<a href="https://github.com/jtargosz/laravel-scorecard/blob/main/docs/checks/framework-eol.md" rel="noopener noreferrer">Docs</a>', $html);
+            public function title(): string
+            {
+                return 'Metadata is formatted';
+            }
+
+            public function category(): Category
+            {
+                return Category::Security;
+            }
+
+            public function severity(): Severity
+            {
+                return Severity::High;
+            }
+
+            public function why(): string
+            {
+                return 'Run `php artisan optimize`, see https://laravel.com/docs/12.x/deployment.';
+            }
+
+            public function fixSteps(): array
+            {
+                return [
+                    'Read "https://example.com/a?b=1&c=2". Or <https://example.com/b>, or (https://example.com/c), or \'https://example.com/d\'.',
+                    'Not a link in code: `curl https://example.com/e`.',
+                    'An unpaired ` backtick and <b>bold</b> & more.',
+                ];
+            }
+
+            public function run(Context $context): CheckResult
+            {
+                return CheckResult::passed();
+            }
+        };
+
+        $html = (new HtmlRenderer)->render($this->report([new CheckRun($check, CheckResult::failed(new Issue('Issue.')))]));
+        $xpath = $this->xpath($html);
+        $hrefs = array_map(static fn ($node) => $node->nodeValue, iterator_to_array($xpath->query('//*[@class="check-body"]//*[local-name()="a"]/@href')));
+
+        $this->assertSame([
+            'https://laravel.com/docs/12.x/deployment',
+            'https://example.com/a?b=1&c=2',
+            'https://example.com/b',
+            'https://example.com/c',
+            'https://example.com/d',
+            'https://github.com/jtargosz/laravel-scorecard/blob/main/docs/checks/metadata.md',
+        ], $hrefs);
+        $this->assertStringContainsString('Run <code>php artisan optimize</code>, see <a href="https://laravel.com/docs/12.x/deployment" rel="noopener noreferrer">https://laravel.com/docs/12.x/deployment</a>.', $html);
+        $this->assertStringContainsString('Read &quot;<a href="https://example.com/a?b=1&amp;c=2" rel="noopener noreferrer">https://example.com/a?b=1&amp;c=2</a>&quot;.', $html);
+        $this->assertStringContainsString('<code>curl https://example.com/e</code>', $html, 'no link inside code');
+        $this->assertStringContainsString('An unpaired ` backtick and &lt;b&gt;bold&lt;/b&gt; &amp; more.', $html);
+        $this->assertStringContainsString('<pre><code>php artisan scorecard --only=metadata</code></pre>', $html);
+    }
+
+    public function test_a_check_without_fix_steps_has_no_empty_list(): void
+    {
+        $check = new class extends Check
+        {
+            public function id(): string
+            {
+                return 'no-steps';
+            }
+
+            public function title(): string
+            {
+                return 'No steps';
+            }
+
+            public function category(): Category
+            {
+                return Category::Reliability;
+            }
+
+            public function severity(): Severity
+            {
+                return Severity::Low;
+            }
+
+            public function why(): string
+            {
+                return 'Used in tests.';
+            }
+
+            public function fixSteps(): array
+            {
+                return [];
+            }
+
+            public function run(Context $context): CheckResult
+            {
+                return CheckResult::passed();
+            }
+        };
+
+        $html = (new HtmlRenderer)->render($this->report([new CheckRun($check, CheckResult::failed(new Issue('Issue.')))]));
+
+        $this->assertStringNotContainsString('How to fix', $html);
+        $this->assertStringNotContainsString('<ol>', $html);
+    }
+
+    public function test_the_time_is_shown_in_utc_and_an_empty_report_is_valid(): void
+    {
+        $report = new Report('0.2.0', '13.0.0', '8.4.0', 'local', Profile::Development, [], (new ScoreCalculator)->calculate([]), generatedAt: new DateTimeImmutable('2026-12-01T12:30:00+02:00'));
+        $html = (new HtmlRenderer)->render($report);
+        $this->xpath($html);
+
+        $this->assertStringContainsString('2026-12-01 10:30 UTC', $html);
+        $this->assertStringContainsString('<title>Laravel Scorecard: n/a</title>', $html);
+        $this->assertSame(3, substr_count($html, 'No checks ran in this category.'));
     }
 
     public function test_report_matches_the_snapshot(): void

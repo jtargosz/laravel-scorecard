@@ -101,11 +101,11 @@ The JSON report follows [`resources/schema/report-v1.schema.json`](resources/sch
 
 ## HTML report
 
-`--format=html` writes one file with the scores, every failed check with its issues, code and fix steps, and the checks that passed or were skipped. It needs no account and no network, has no scripts, and opens in any browser. In GitHub Actions, upload it as an artifact of the run (see [docs/ci/github-actions.md](docs/ci/github-actions.md)).
+`--format=html` writes one file with the scores, every failed check with its issues, code and fix steps, and the checks that passed or were skipped. It needs no account and no network, has no scripts, and opens in any browser. In GitHub Actions of a private repository, upload it as an artifact of the run (see [docs/ci/github-actions.md](docs/ci/github-actions.md)).
 
 ![The HTML report of a fresh Laravel 13 app with a forgotten dd()](docs/images/scorecard-html.png)
 
-The report shows where your app is weak, with file names and code. Keep it private: do not publish it on GitHub Pages or any other public site.
+The report shows where your app is weak, with file names and code, including issues in the baseline. Keep it private: in a public repository every signed-in GitHub user can download workflow artifacts, so do not upload it there, and do not publish it on GitHub Pages or any other public site.
 
 ## Profiles
 

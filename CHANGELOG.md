@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The project follows [Se
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-18
+
+- HTML report: links in check metadata are found before escaping, so a link next to quotes or brackets keeps a valid address and the report stays well-formed.
+- HTML report: the noncharacters U+FFFE and U+FFFF become U+FFFD, a check without fix steps has no empty list, and screen readers read each score once.
+- The GitHub Actions guide uploads the HTML report only in private repositories, because in a public one every signed-in GitHub user can download artifacts.
+- Screenshots and GIFs in `docs/images` are no longer part of the installed package.
+
 ## [0.2.0] - 2026-12-18
 
 - `--format=html`: a single-file report to open in a browser, with the scores, failed checks with their issues, code and fix steps, and the checks that passed or were skipped. No scripts; its Content-Security-Policy allows only its own stylesheet.

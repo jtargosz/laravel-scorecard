@@ -12,7 +12,7 @@ After the end of security fixes, vulnerabilities found in this Laravel version s
 
 ## How to fix it
 
-1. Upgrade one major version at a time with the official guide of the next version, for example https://laravel.com/docs/12.x/upgrade from Laravel 11 to 12. The issue links to the guide for your version.
+1. Upgrade one major version at a time with the official guide of the next version, for example https://laravel.com/docs/12.x/upgrade from Laravel 11 to 12. The issue names the guide for your version.
 2. Run your tests and `php artisan scorecard` after each step.
 
 ## Check the fix

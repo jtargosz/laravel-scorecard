@@ -117,12 +117,14 @@ final class HtmlRenderer
 
     private function scores(Report $report): string
     {
+        // The gauge carries the accessible name, so the visible label is hidden
+        // from screen readers instead of being read twice.
         $lines = ['<nav class="scores" aria-label="Scores">'];
-        $lines[] = sprintf('<div class="score">%s<span class="score-label">Overall</span></div>', $this->gauge('Overall', $report->scores->overall, 96));
+        $lines[] = sprintf('<div class="score">%s<span class="score-label" aria-hidden="true">Overall</span></div>', $this->gauge('Overall', $report->scores->overall, 96));
 
         foreach (Category::cases() as $category) {
             $lines[] = sprintf(
-                '<a class="score" href="#%s">%s<span class="score-label">%s</span></a>',
+                '<a class="score" href="#%s">%s<span class="score-label" aria-hidden="true">%s</span></a>',
                 $category->value,
                 $this->gauge($category->label(), $report->scores->category($category), 96),
                 $category->label()
@@ -296,14 +298,18 @@ final class HtmlRenderer
             $lines[] = '</details>';
         }
 
-        $lines[] = '<h4>How to fix</h4>';
-        $lines[] = '<ol>';
+        $steps = $check->fixSteps();
 
-        foreach ($check->fixSteps() as $step) {
-            $lines[] = '<li>'.$this->format($step).'</li>';
+        if ($steps !== []) {
+            $lines[] = '<h4>How to fix</h4>';
+            $lines[] = '<ol>';
+
+            foreach ($steps as $step) {
+                $lines[] = '<li>'.$this->format($step).'</li>';
+            }
+
+            $lines[] = '</ol>';
         }
-
-        $lines[] = '</ol>';
         $lines[] = '<h4>Check the fix</h4>';
         $lines[] = sprintf('<pre><code>%s</code></pre>', $this->e($check->verify()));
         $lines[] = sprintf('<p><a href="%s" rel="noopener noreferrer">Docs</a></p>', $this->e(Scorecard::docsUrl($check->id())));
@@ -458,36 +464,56 @@ final class HtmlRenderer
             if ($number % 2 === 1 && $number !== $last) {
                 $html .= '<code>'.$this->e($part).'</code>';
             } else {
-                $html .= ($number === $last ? '`' : '').$this->link($this->e($part));
+                $html .= $this->linked(($number === $last ? '`' : '').$part);
             }
         }
 
         return $html;
     }
 
-    private function link(string $escaped): string
+    /**
+     * Raw text with https links: the links are found before escaping, so
+     * quotes or brackets around a link never end up inside it, and each
+     * piece is escaped once.
+     */
+    private function linked(string $text): string
     {
-        return (string) preg_replace_callback(
-            '~https://[^\s<>"\']+~',
-            static function (array $match): string {
-                $url = rtrim($match[0], '.,;:)');
-                $tail = substr($match[0], strlen($url));
+        $pieces = preg_split('~(https://[^\s<>"\'`]+)~', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
 
-                return sprintf('<a href="%s" rel="noopener noreferrer">%s</a>%s', $url, $url, $tail);
-            },
-            $escaped
-        );
+        if ($pieces === false) {
+            return $this->e($text);
+        }
+
+        $html = '';
+
+        foreach ($pieces as $number => $piece) {
+            if ($number % 2 === 0) {
+                $html .= $this->e($piece);
+
+                continue;
+            }
+
+            // Punctuation after a link belongs to the sentence.
+            $url = rtrim($piece, '.,;:)');
+            $href = $this->e($url);
+            $html .= sprintf('<a href="%s" rel="noopener noreferrer">%s</a>%s', $href, $href, $this->e(substr($piece, strlen($url))));
+        }
+
+        return $html;
     }
 
     /**
-     * Text from the report as XML-safe HTML: invalid UTF-8 becomes U+FFFD and
-     * control characters, which XML does not allow, are dropped.
+     * Text from the report as XML-safe HTML: invalid UTF-8 and the
+     * noncharacters U+FFFE and U+FFFF become U+FFFD, and control characters,
+     * which XML does not allow, are dropped.
      */
     private function e(string $text): string
     {
         $text = (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $text);
+        $escaped = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
 
-        return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+        // Valid UTF-8 after ENT_SUBSTITUTE, so the /u pattern cannot fail.
+        return (string) preg_replace('/[\x{FFFE}\x{FFFF}]/u', "\u{FFFD}", $escaped);
     }
 
     private static function level(?int $score): string

@@ -49,7 +49,8 @@ php "$PKG/tests/bin/check-skeleton-report.php" scorecard.json
 php artisan scorecard --production --format=sarif --offline --output=scorecard.sarif
 php "$PKG/tests/bin/check-sarif.php" scorecard.sarif
 php artisan scorecard --production --format=github --offline
-php artisan scorecard --production --format=html --offline --except=framework-eol,php-eol --output=scorecard.html
+# With framework-eol and php-eol: they are the checks with links in their fix steps.
+php artisan scorecard --production --format=html --offline --output=scorecard.html
 php "$PKG/tests/bin/check-html.php" scorecard.html
 php artisan scorecard --badge=.github/scorecard.svg --offline
 
