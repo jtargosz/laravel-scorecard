@@ -178,20 +178,22 @@ Publish the config with `php artisan vendor:publish --tag=scorecard-config`.
 
 ## Compared with Enlightn and ShieldCI
 
-Facts from each project's README and composer.json, checked on 30 November 2026.
+Facts from each project's code, README and Packagist page, checked on 16 December 2026.
 
 | | Laravel Scorecard | Enlightn (OSS) | ShieldCI (free) |
 |---|---|---|---|
 | Laravel versions | 9-13 | 9-11 (2.x) | 9-13 |
-| Maintained | yes | marked abandoned on Packagist | yes |
+| Maintained | yes | archived on 1 January 2026, marked abandoned on Packagist | yes |
 | License | MIT | LGPL-3.0 | MIT |
-| Checks | 40 | 66 (131 with Pro) | 73 (155 with Pro) |
+| Checks | 40 | 67, of which 16 report PHPStan errors | 73, of which 20 are code quality and best practices (155 with Pro) |
 | Requires PHPStan and Larastan | no | yes | yes |
 | Windows | yes | not supported | not stated |
 | Scores | per category and overall, 0-100 | pass percentage | score with a CI threshold |
 | SARIF, PR annotations, badge | yes | not in the README | not in the README |
 | AI agent fix plan, Boost, MCP | yes | no | not in the README |
-| Web dashboard | no | free, with sign-up | ShieldCI platform, with a token |
+| Web dashboard | no | was on laravel-enlightn.com, which no longer loads | ShieldCI platform, with a token |
+
+Enlightn Pro, with 131 checks, was sold on laravel-enlightn.com.
 
 Moving from Enlightn? See [docs/migrating-from-enlightn.md](docs/migrating-from-enlightn.md).
 

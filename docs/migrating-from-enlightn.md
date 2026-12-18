@@ -1,6 +1,6 @@
 # Moving from Enlightn
 
-Enlightn supports Laravel up to 11 and is marked abandoned on Packagist. Laravel Scorecard covers the same ground for Laravel 9 to 13, without PHPStan or Larastan.
+Enlightn supports Laravel up to 11. Its repository was archived on 1 January 2026 and Packagist marks it abandoned. Laravel Scorecard covers the same ground for Laravel 9 to 13, without PHPStan or Larastan.
 
 ## Swap the packages
 
@@ -23,7 +23,7 @@ If your app uses Larastan for its own analysis, keep it: Laravel Scorecard does 
 | `php artisan enlightn --ci` | `php artisan scorecard --ci` |
 | `php artisan enlightn:baseline` | `php artisan scorecard:baseline` |
 | Run specific analyzers by class name | `php artisan scorecard --only=csrf-protection,app-key-set` |
-| `--report` to the Enlightn web UI | `--format=json`, `--format=sarif` for GitHub Code Scanning, `--badge` for the README |
+| `--report` to the Enlightn web UI (laravel-enlightn.com no longer loads) | `--format=json`, `--format=sarif` for GitHub Code Scanning, `--badge` for the README |
 
 ## Running in production
 
@@ -52,7 +52,7 @@ Every ignored issue needs a reason, and the report lists it, so silenced issues 
 
 ## Checks by topic
 
-Laravel Scorecard has fewer checks than Enlightn OSS and focuses on those with few false positives. Topics both cover:
+Enlightn OSS has 67 analyzers, Laravel Scorecard 40 checks with few false positives. 16 of Enlightn's analyzers report PHPStan errors, such as undefined variables or invalid method calls; for those, run PHPStan or Larastan next to the scorecard. Topics both cover:
 
 | Topic | Laravel Scorecard check |
 |---|---|
