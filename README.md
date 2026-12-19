@@ -1,8 +1,11 @@
 # Laravel Scorecard
 
 [![tests](https://github.com/jtargosz/laravel-scorecard/actions/workflows/tests.yml/badge.svg)](https://github.com/jtargosz/laravel-scorecard/actions/workflows/tests.yml)
+[![fresh skeletons](https://github.com/jtargosz/laravel-scorecard/actions/workflows/skeletons.yml/badge.svg)](https://github.com/jtargosz/laravel-scorecard/actions/workflows/skeletons.yml)
 [![Latest version](https://img.shields.io/packagist/v/jtargosz/laravel-scorecard)](https://packagist.org/packages/jtargosz/laravel-scorecard)
 [![Total downloads](https://img.shields.io/packagist/dt/jtargosz/laravel-scorecard)](https://packagist.org/packages/jtargosz/laravel-scorecard)
+[![PHP](https://img.shields.io/packagist/php-v/jtargosz/laravel-scorecard)](https://packagist.org/packages/jtargosz/laravel-scorecard)
+[![License](https://img.shields.io/packagist/l/jtargosz/laravel-scorecard)](LICENSE)
 
 Security, performance and reliability scores for your Laravel app, a README badge, and a fix plan your AI agent can act on.
 
