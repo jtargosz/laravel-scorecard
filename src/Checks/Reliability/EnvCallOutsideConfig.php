@@ -32,6 +32,11 @@ final class EnvCallOutsideConfig extends Check
         return Category::Reliability;
     }
 
+    public function appliesToPackages(): bool
+    {
+        return true;
+    }
+
     public function severity(): Severity
     {
         return Severity::High;
@@ -65,7 +70,7 @@ final class EnvCallOutsideConfig extends Check
 
         foreach ($context->code()->phpFiles() as $file) {
             foreach ($configDirectories as $directory) {
-                if (str_starts_with($file->path, $directory)) {
+                if (str_starts_with($file->path, $directory) || ($context->isPackage() && str_contains($file->path, '/'.$directory))) {
                     continue 2;
                 }
             }

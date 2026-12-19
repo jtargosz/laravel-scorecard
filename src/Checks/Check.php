@@ -40,6 +40,16 @@ abstract class Check
     }
 
     /**
+     * Whether the check also judges the code of a package. Checks of the
+     * configuration of a running app, such as the app key or the caches, do
+     * not, and are skipped with the package profile.
+     */
+    public function appliesToPackages(): bool
+    {
+        return false;
+    }
+
+    /**
      * How often a reported issue is a real problem: very-high, high, medium
      * or low. Code Scanning sorts results by it. Code checks that cannot see
      * where a value comes from report medium.

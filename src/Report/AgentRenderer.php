@@ -230,7 +230,18 @@ final class AgentRenderer
         $lines = [];
         $skipped = $report->withStatus(Status::Skipped);
         $productionOnly = array_filter($skipped, static fn (CheckRun $run): bool => $run->result->reason === Runner::PRODUCTION_ONLY);
+        $notForPackages = array_filter($skipped, static fn (CheckRun $run): bool => $run->result->reason === Runner::NOT_FOR_PACKAGES);
         $errors = $report->withStatus(Status::Error);
+
+        if ($notForPackages !== []) {
+            $lines[] = sprintf(
+                'Not scored: %d %s a running app and %s not run for a package.',
+                count($notForPackages),
+                count($notForPackages) === 1 ? 'check needs' : 'checks need',
+                count($notForPackages) === 1 ? 'is' : 'are'
+            );
+            $lines[] = '';
+        }
 
         if ($productionOnly !== [] && $report->profile !== Profile::Production) {
             $lines[] = sprintf(

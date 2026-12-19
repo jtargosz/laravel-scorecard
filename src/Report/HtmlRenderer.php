@@ -184,7 +184,8 @@ final class HtmlRenderer
         $runs = array_values(array_filter($report->runs, static fn (CheckRun $run): bool => $run->check->category() === $category));
         $failed = array_values(array_filter($report->fixOrder(), static fn (CheckRun $run): bool => $run->check->category() === $category));
         $passed = array_values(array_filter($runs, static fn (CheckRun $run): bool => $run->result->status === Status::Passed));
-        $skipped = array_values(array_filter($runs, static fn (CheckRun $run): bool => $run->result->status === Status::Skipped && $run->result->reason !== Runner::PRODUCTION_ONLY));
+        $skipped = array_values(array_filter($runs, static fn (CheckRun $run): bool => $run->result->status === Status::Skipped && $run->result->reason !== Runner::PRODUCTION_ONLY && $run->result->reason !== Runner::NOT_FOR_PACKAGES));
+        $notForPackages = array_filter($runs, static fn (CheckRun $run): bool => $run->result->reason === Runner::NOT_FOR_PACKAGES);
         $productionOnly = array_filter($runs, static fn (CheckRun $run): bool => $run->result->status === Status::Skipped && $run->result->reason === Runner::PRODUCTION_ONLY);
         $disabled = array_values(array_filter($runs, static fn (CheckRun $run): bool => $run->result->status === Status::Disabled));
         $score = $report->scores->category($category);
@@ -218,6 +219,14 @@ final class HtmlRenderer
                 $count,
                 $count === 1 ? 'check runs' : 'checks run',
                 $count === 1 ? 'it' : 'them'
+            );
+        } elseif ($notForPackages !== []) {
+            $count = count($notForPackages);
+            $lines[] = sprintf(
+                '<p class="none">%d %s a running app and %s not run for a package.</p>',
+                $count,
+                $count === 1 ? 'check needs' : 'checks need',
+                $count === 1 ? 'is' : 'are'
             );
         } elseif ($score === null && $runs !== []) {
             $lines[] = '<p class="none">No scored check ran in this category.</p>';

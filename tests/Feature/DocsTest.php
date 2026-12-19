@@ -61,14 +61,15 @@ class DocsTest extends TestCase
             $this->assertStringContainsString($heading, $page);
         }
 
-        $this->assertStringContainsString('| Security | high | always | medium |', $page);
+        $this->assertStringContainsString('| Security | high | always, also in package mode | medium |', $page);
         $this->assertStringContainsString('php artisan scorecard --only=sql-injection-raw', $page);
     }
 
     public function test_runs_column_names_the_requirements(): void
     {
         $this->assertStringContainsString('| production profile |', (new CheckDocs)->page($this->find('debug-mode-off')));
-        $this->assertStringContainsString('always, needs the network (skipped with --offline)', (new CheckDocs)->page($this->find('vulnerable-dependencies')));
+        $this->assertStringNotContainsString('package mode', (new CheckDocs)->page($this->find('debug-mode-off')), 'it checks the config of a running app');
+        $this->assertStringContainsString('always, also in package mode, needs the network (skipped with --offline)', (new CheckDocs)->page($this->find('vulnerable-dependencies')));
         $this->assertStringContainsString('always, needs a database (skipped with --ci)', (new CheckDocs)->page($this->find('pending-migrations')));
     }
 

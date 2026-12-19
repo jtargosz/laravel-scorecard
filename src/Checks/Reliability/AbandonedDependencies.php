@@ -26,6 +26,11 @@ final class AbandonedDependencies extends Check
         return Category::Reliability;
     }
 
+    public function appliesToPackages(): bool
+    {
+        return true;
+    }
+
     public function severity(): Severity
     {
         return Severity::Low;

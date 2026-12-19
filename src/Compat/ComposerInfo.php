@@ -48,7 +48,10 @@ final class ComposerInfo
         }
     }
 
-    public static function detect(Application $app): self
+    /**
+     * @param  string|null  $projectRoot  the project to read composer.json from, the app when null
+     */
+    public static function detect(Application $app, ?string $projectRoot = null): self
     {
         $dev = null;
 
@@ -68,7 +71,7 @@ final class ComposerInfo
             $classmap = is_file($path) ? $path : null;
         }
 
-        $json = $app->basePath('composer.json');
+        $json = ($projectRoot ?? $app->basePath()).DIRECTORY_SEPARATOR.'composer.json';
 
         return new self($dev, $classmap, is_file($json) ? $json : null);
     }
@@ -117,6 +120,31 @@ final class ComposerInfo
                 if (str_contains((string) $package, '/')) {
                     $packages[] = strtolower((string) $package);
                 }
+            }
+        }
+
+        return $packages;
+    }
+
+    /**
+     * The packages in require, without php and extensions, as lowercase name
+     * => constraint. These are the ones a package decides about for its users.
+     *
+     * @return array<string, string>
+     */
+    public function runtimeRequirements(): array
+    {
+        if ($this->composerJsonPath === null) {
+            return [];
+        }
+
+        $json = json_decode((string) @file_get_contents($this->composerJsonPath), true);
+        $require = is_array($json) && is_array($json['require'] ?? null) ? $json['require'] : [];
+        $packages = [];
+
+        foreach ($require as $package => $constraint) {
+            if (str_contains((string) $package, '/') && is_string($constraint)) {
+                $packages[strtolower((string) $package)] = $constraint;
             }
         }
 

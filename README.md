@@ -114,6 +114,10 @@ The report shows where your app is weak, with file names and code, including iss
 
 The development profile runs everywhere. The production profile adds checks that only make sense on a live server: debug mode, caches, drivers, log level, dev dependencies. It is used when `APP_ENV` is in `production_environments` in `config/scorecard.php`, or with `--production`. [Run it on the server](#scoring-a-production-server), or in CI with your production settings.
 
+## Scoring a package
+
+If you maintain a Laravel package, `vendor/bin/testbench scorecard --package` scores its code (ten checks that do not need a running app) and can write a README badge that says "laravel scorecard (package)". See [docs/packages.md](docs/packages.md).
+
 ## Scoring a production server
 
 The production profile is most accurate on the server itself, with the real environment and caches. The quick start installs the package with `--dev`, and `composer install --no-dev` leaves dev packages out. To run it on a server, require it without `--dev`:

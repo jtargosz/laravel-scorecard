@@ -26,6 +26,8 @@ use Throwable;
  */
 class ScorecardCommand extends Command
 {
+    use ResolvesPackage;
+
     private const FORMATS = ['console', 'json', 'agent', 'sarif', 'github', 'html'];
 
     private const FAIL_ON = ['critical', 'high', 'medium', 'low'];
@@ -41,6 +43,8 @@ class ScorecardCommand extends Command
         {--fail-under= : Exit with code 1 when the overall score is below this number (0-100)}
         {--fail-on= : Exit with code 1 when an issue that is not in the baseline has this severity or higher: critical, high, medium or low}
         {--production : Score with the production profile, even outside production}
+        {--package : Score the code of the Composer package in the current directory instead of a running app}
+        {--root= : With --package, the package directory (default: the current directory)}
         {--offline : Skip checks that need the network}
         {--ci : No colors, and skip checks that need a database}
         {--baseline= : Use this baseline file instead of the one in config/scorecard.php}
@@ -91,12 +95,18 @@ class ScorecardCommand extends Command
             return $this->invalid(sprintf('--fail-on must be one of: %s.', implode(', ', self::FAIL_ON)));
         }
 
+        [$root, $problem] = $this->package();
+
+        if ($problem !== null) {
+            return $this->invalid($problem);
+        }
+
         $baselinePath = null;
 
         if (! $this->option('no-baseline')) {
             $explicit = $this->option('baseline');
             $explicit = is_string($explicit) && $explicit !== '' ? $explicit : null;
-            $baselinePath = $builder->baselinePath($explicit);
+            $baselinePath = $builder->baselinePath($explicit, $root);
 
             if ($explicit !== null && ($baselinePath === null || ! is_file($baselinePath))) {
                 return $this->invalid(sprintf('The baseline file %s does not exist. Create it with `php artisan scorecard:baseline`.', $explicit));
@@ -105,13 +115,14 @@ class ScorecardCommand extends Command
 
         try {
             $report = $builder->build(
-                $builder->profileFor((bool) $this->option('production')),
+                $builder->profileFor((bool) $this->option('production'), $root !== null),
                 $only,
                 $except,
                 (bool) $this->option('offline'),
                 is_string($this->option('composer')) ? $this->option('composer') : null,
                 $ci,
                 $baselinePath,
+                $root,
             );
         } catch (Throwable $e) {
             $this->stderr(sprintf('Laravel Scorecard failed: %s: %s', get_class($e), $e->getMessage()));
@@ -192,7 +203,7 @@ class ScorecardCommand extends Command
         $badge = $this->option('badge');
 
         if (is_string($badge) && $badge !== '') {
-            if (! $this->writeFile($badge, SvgBadge::render($report->scores->overall))) {
+            if (! $this->writeFile($badge, SvgBadge::render($report->scores->overall, SvgBadge::labelFor($report->profile)))) {
                 return $this->invalid(sprintf('Could not write the badge to %s.', $badge));
             }
 
@@ -207,7 +218,7 @@ class ScorecardCommand extends Command
         $endpoint = $this->option('badge-json');
 
         if (is_string($endpoint) && $endpoint !== '') {
-            if (! $this->writeFile($endpoint, ShieldsBadge::render($report->scores->overall))) {
+            if (! $this->writeFile($endpoint, ShieldsBadge::render($report->scores->overall, SvgBadge::labelFor($report->profile)))) {
                 return $this->invalid(sprintf('Could not write the badge data to %s.', $endpoint));
             }
 

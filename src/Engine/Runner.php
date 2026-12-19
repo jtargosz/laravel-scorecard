@@ -12,6 +12,8 @@ final class Runner
 {
     public const PRODUCTION_ONLY = 'Runs only with the production profile.';
 
+    public const NOT_FOR_PACKAGES = 'Needs a running app, so it is not run for a package.';
+
     public const OFFLINE = 'Needs the network, skipped with --offline.';
 
     public const CI_NO_DATABASE = 'Needs a database, skipped with --ci.';
@@ -45,6 +47,10 @@ final class Runner
     {
         if (in_array($check->id(), $disabled, true)) {
             return CheckResult::disabled();
+        }
+
+        if ($context->isPackage() && ! $check->appliesToPackages()) {
+            return CheckResult::skipped(self::NOT_FOR_PACKAGES);
         }
 
         if ($check->productionOnly() && ! $context->isProduction()) {

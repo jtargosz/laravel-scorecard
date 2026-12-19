@@ -3,6 +3,10 @@
 All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org). The score model and the JSON report have their own versions (`scoreModel` and `schemaVersion` in the report); a change to either is listed here.
 
 ## [Unreleased]
+- Package profile: `--package` (and `--root=<dir>`) scores the code of a Composer package. It runs the 10 checks that do not need a running app, skips the others with a note, and leaves a category without checks as n/a. See `docs/packages.md`.
+- In package mode the dependency audit uses the installed packages without dev dependencies, and reports only advisories of packages in `require`.
+- The badge of a package is labelled "laravel scorecard (package)". The JSON report has `profile: "package"` (schema version stays 1).
+- `env-call-outside-config` accepts a `config/` directory anywhere in a package, for example `src/config`.
 
 ## [0.2.1] - 2026-12-18
 

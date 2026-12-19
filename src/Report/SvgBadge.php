@@ -2,6 +2,8 @@
 
 namespace Jtargosz\Scorecard\Report;
 
+use Jtargosz\Scorecard\Engine\Profile;
+
 /**
  * A flat README badge with the overall score, drawn locally so it works in
  * private repositories. Text widths come from the advance widths of
@@ -11,6 +13,9 @@ namespace Jtargosz\Scorecard\Report;
 final class SvgBadge
 {
     public const LABEL = 'laravel scorecard';
+
+    /** The label of a package: its score rates the code, not a running app. */
+    public const PACKAGE_LABEL = 'laravel scorecard (package)';
 
     private const PADDING = 10;
 
@@ -26,7 +31,7 @@ final class SvgBadge
 
     /** Verdana advance widths in pixels at 11px. */
     private const WIDTHS = [
-        ' ' => 3.87, '/' => 4.94, '-' => 4.62, '.' => 3.87, ':' => 4.62,
+        ' ' => 3.87, '/' => 4.94, '-' => 4.62, '.' => 3.87, ':' => 4.62, '(' => 4.5, ')' => 4.5,
         '0' => 7.0, '1' => 7.0, '2' => 7.0, '3' => 7.0, '4' => 7.0,
         '5' => 7.0, '6' => 7.0, '7' => 7.0, '8' => 7.0, '9' => 7.0,
         'a' => 6.6, 'b' => 6.85, 'c' => 5.73, 'd' => 6.85, 'e' => 6.55,
@@ -38,6 +43,11 @@ final class SvgBadge
 
     /** Uppercase and anything else not in the table. */
     private const DEFAULT_WIDTH = 7.5;
+
+    public static function labelFor(Profile $profile): string
+    {
+        return $profile === Profile::Package ? self::PACKAGE_LABEL : self::LABEL;
+    }
 
     public static function color(?int $score): string
     {
@@ -60,10 +70,9 @@ final class SvgBadge
         return $width;
     }
 
-    public static function render(?int $score): string
+    public static function render(?int $score, string $label = self::LABEL): string
     {
         $value = $score === null ? 'n/a' : (string) $score;
-        $label = self::LABEL;
 
         $labelText = (int) round(self::textWidth($label));
         $valueText = (int) round(self::textWidth($value));

@@ -46,6 +46,11 @@ final class DebugCallsLeft extends Check
         return Category::Reliability;
     }
 
+    public function appliesToPackages(): bool
+    {
+        return true;
+    }
+
     public function severity(): Severity
     {
         return Severity::Medium;

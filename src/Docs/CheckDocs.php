@@ -137,6 +137,10 @@ final class CheckDocs
     {
         $parts = [$check->productionOnly() ? 'production profile' : 'always'];
 
+        if ($check->appliesToPackages()) {
+            $parts[] = 'also in package mode';
+        }
+
         if ($check->needsNetwork()) {
             $parts[] = 'needs the network (skipped with --offline)';
         }

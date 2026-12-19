@@ -14,9 +14,16 @@ final class ProcessComposerAudit implements ComposerAudit
 {
     private const TIMEOUT = 120;
 
-    public function audit(string $basePath, ?string $composer = null): AuditResult
+    public function audit(string $basePath, ?string $composer = null, bool $package = false): AuditResult
     {
-        if (! is_file($basePath.DIRECTORY_SEPARATOR.'composer.lock')) {
+        // An app is audited by its lock file. A package usually has none: its
+        // consumers get whatever Composer resolves, which is what is installed
+        // in vendor/ after composer update, without the dev packages.
+        if ($package) {
+            if (! is_file($basePath.DIRECTORY_SEPARATOR.'vendor'.DIRECTORY_SEPARATOR.'composer'.DIRECTORY_SEPARATOR.'installed.json')) {
+                return AuditResult::failed('Dependencies are not installed. Run composer update first.');
+            }
+        } elseif (! is_file($basePath.DIRECTORY_SEPARATOR.'composer.lock')) {
             return AuditResult::failed('There is no composer.lock to audit.');
         }
 
@@ -28,7 +35,7 @@ final class ProcessComposerAudit implements ComposerAudit
 
         // Arguments as an array: no shell, no quoting problems on Windows.
         $process = new Process(
-            [...$command, 'audit', '--locked', '--format=json', '--no-interaction', '--no-ansi'],
+            [...$command, 'audit', ...($package ? ['--no-dev'] : ['--locked']), '--format=json', '--no-interaction', '--no-ansi'],
             $basePath,
             ['COMPOSER_NO_INTERACTION' => '1'],
             null,

@@ -15,9 +15,13 @@ use Throwable;
  */
 class BaselineCommand extends Command
 {
+    use ResolvesPackage;
+
     /** @var string */
     protected $signature = 'scorecard:baseline
         {--production : Score with the production profile, even outside production}
+        {--package : Score the code of the Composer package in the current directory instead of a running app}
+        {--root= : With --package, the package directory (default: the current directory)}
         {--offline : Skip checks that need the network}
         {--ci : Skip checks that need a database}
         {--composer= : Path to composer or composer.phar, when it is not on the PATH}
@@ -30,8 +34,14 @@ class BaselineCommand extends Command
     {
         MemoryLimit::raise();
 
+        [$root, $problem] = $this->package();
+
+        if ($problem !== null) {
+            return $this->invalid($problem);
+        }
+
         $option = $this->option('path');
-        $path = $builder->baselinePath(is_string($option) && $option !== '' ? $option : null);
+        $path = $builder->baselinePath(is_string($option) && $option !== '' ? $option : null, $root);
 
         if ($path === null) {
             return $this->invalid('Set "baseline" in config/scorecard.php or pass --path.');
@@ -40,10 +50,11 @@ class BaselineCommand extends Command
         try {
             // The old baseline is not applied: every current issue goes in.
             $report = $builder->build(
-                $builder->profileFor((bool) $this->option('production')),
+                $builder->profileFor((bool) $this->option('production'), $root !== null),
                 offline: (bool) $this->option('offline'),
                 composer: is_string($this->option('composer')) ? $this->option('composer') : null,
                 ci: (bool) $this->option('ci'),
+                root: $root,
             );
         } catch (Throwable $e) {
             return $this->invalid(sprintf('Laravel Scorecard failed: %s: %s', get_class($e), $e->getMessage()));

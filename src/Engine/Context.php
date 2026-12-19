@@ -11,6 +11,7 @@ use Jtargosz\Scorecard\Code\Suppressions;
 use Jtargosz\Scorecard\Compat\ComposerInfo;
 use Jtargosz\Scorecard\Compat\EventDiscovery;
 use Jtargosz\Scorecard\Compat\HttpMiddleware;
+use Jtargosz\Scorecard\Compat\PackageLayout;
 use Jtargosz\Scorecard\Compat\Routes;
 use Jtargosz\Scorecard\Dependencies\AuditResult;
 use Jtargosz\Scorecard\Dependencies\ComposerAudit;
@@ -122,6 +123,25 @@ final class Context
         return $this->profile === Profile::Production;
     }
 
+    /**
+     * True when the code of a package is scored and not a running app.
+     */
+    public function isPackage(): bool
+    {
+        return $this->profile === Profile::Package;
+    }
+
+    /**
+     * The project that is scored: the app, or the package whose root the
+     * command was given (the Testbench app lives elsewhere).
+     */
+    public function root(): string
+    {
+        $root = $this->options['root'] ?? null;
+
+        return is_string($root) && $root !== '' ? $root : $this->app->basePath();
+    }
+
     public function config(string $key, mixed $default = null): mixed
     {
         return $this->app->make('config')->get($key, $default);
@@ -151,16 +171,32 @@ final class Context
         if ($this->code === null) {
             $index = $this->app->bound(CodeIndex::class)
                 ? $this->app->make(CodeIndex::class)
-                : new CodeIndex(
-                    $this->app->basePath(),
-                    array_values(array_map('strval', (array) $this->config('scorecard.paths', self::DEFAULT_PATHS))),
-                    array_values(array_map('strval', (array) $this->config('scorecard.exclude', self::DEFAULT_EXCLUDE))),
-                );
+                : $this->newCodeIndex();
 
             $this->code = $index->withNotes(fn (string $note) => $this->note($note));
         }
 
         return $this->code;
+    }
+
+    private function newCodeIndex(): CodeIndex
+    {
+        $exclude = array_values(array_map('strval', (array) $this->config('scorecard.exclude', self::DEFAULT_EXCLUDE)));
+
+        if ($this->isPackage()) {
+            // The package's own directories, not the paths of an app.
+            return new CodeIndex(
+                $this->root(),
+                (new PackageLayout($this->root()))->paths(),
+                array_values(array_unique([...PackageLayout::EXCLUDE, ...$exclude])),
+            );
+        }
+
+        return new CodeIndex(
+            $this->root(),
+            array_values(array_map('strval', (array) $this->config('scorecard.paths', self::DEFAULT_PATHS))),
+            $exclude,
+        );
     }
 
     public function suppressions(): Suppressions
@@ -196,7 +232,7 @@ final class Context
                 : new ProcessComposerAudit;
 
             $composer = $this->options['composer'] ?? null;
-            $this->audit = $audit->audit($this->app->basePath(), is_string($composer) ? $composer : null);
+            $this->audit = $audit->audit($this->root(), is_string($composer) ? $composer : null, $this->isPackage());
         }
 
         return $this->audit;
@@ -206,7 +242,7 @@ final class Context
     {
         return $this->composer ??= $this->app->bound(ComposerInfo::class)
             ? $this->app->make(ComposerInfo::class)
-            : ComposerInfo::detect($this->app);
+            : ComposerInfo::detect($this->app, $this->root());
     }
 
     public function eventDiscovery(): EventDiscovery
@@ -235,7 +271,7 @@ final class Context
     public function relativePath(string $path): string
     {
         $path = str_replace('\\', '/', $path);
-        $base = rtrim(str_replace('\\', '/', $this->app->basePath()), '/').'/';
+        $base = rtrim(str_replace('\\', '/', $this->root()), '/').'/';
 
         if (stripos($path, $base) === 0) {
             return substr($path, strlen($base));

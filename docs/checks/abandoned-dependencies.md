@@ -4,7 +4,7 @@
 
 | Category | Severity | Runs | Precision |
 |---|---|---|---|
-| Reliability | low | always, needs the network (skipped with --offline) | very-high |
+| Reliability | low | always, also in package mode, needs the network (skipped with --offline) | very-high |
 
 ## Why it matters
 

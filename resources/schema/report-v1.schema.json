@@ -27,7 +27,7 @@
         "environment": { "type": "string" }
       }
     },
-    "profile": { "enum": ["production", "development"] },
+    "profile": { "enum": ["production", "development", "package"] },
     "generatedAt": { "type": "string", "format": "date-time" },
     "scores": {
       "type": "object",

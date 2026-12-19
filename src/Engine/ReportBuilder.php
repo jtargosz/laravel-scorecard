@@ -9,6 +9,7 @@ use Jtargosz\Scorecard\Baseline\Fingerprint;
 use Jtargosz\Scorecard\Checks\Check;
 use Jtargosz\Scorecard\Checks\Status;
 use Jtargosz\Scorecard\Compat\ConfigLocator;
+use Jtargosz\Scorecard\Compat\PackageLayout;
 use Jtargosz\Scorecard\Report\Report;
 use Jtargosz\Scorecard\Scorecard;
 use Jtargosz\Scorecard\Scoring\ScoreCalculator;
@@ -35,6 +36,7 @@ final class ReportBuilder
      * @param  list<string>|null  $only  null runs every check
      * @param  list<string>  $except
      * @param  string|null  $baselinePath  absolute path; null or a missing file means no baseline
+     * @param  string|null  $root  the package to score, with Profile::Package; the app when null
      */
     public function build(
         Profile $profile,
@@ -44,6 +46,7 @@ final class ReportBuilder
         ?string $composer = null,
         bool $ci = false,
         ?string $baselinePath = null,
+        ?string $root = null,
     ): Report {
         $checks = array_values(array_filter(
             $this->registry->all(),
@@ -51,7 +54,16 @@ final class ReportBuilder
                 && ! in_array($check->id(), $except, true)
         ));
 
-        $context = new Context($this->app, $profile, ['offline' => $offline, 'composer' => $composer, 'ci' => $ci]);
+        $context = new Context($this->app, $profile, ['offline' => $offline, 'composer' => $composer, 'ci' => $ci, 'root' => $root]);
+
+        if ($profile === Profile::Package) {
+            $name = (new PackageLayout($context->root()))->name();
+            $context->note(sprintf(
+                'Package mode: scored the code%s. Checks that need a running app are not run, so a category can be n/a.',
+                $name !== null ? ' of '.$name : ''
+            ));
+        }
+
         $disabled = array_values(array_map('strval', (array) $context->config('scorecard.disabled', [])));
         $this->noteUnknownIds($context, $disabled);
 
@@ -94,7 +106,7 @@ final class ReportBuilder
             $locations,
             $baselined,
             $baselineFile,
-            $this->rerunOptions($context, $offline, $composer, $ci, $baselinePath),
+            $this->rerunOptions($context, $offline, $composer, $ci, $baselinePath, $root),
         );
     }
 
@@ -105,9 +117,19 @@ final class ReportBuilder
      *
      * @return list<string>
      */
-    private function rerunOptions(Context $context, bool $offline, ?string $composer, bool $ci, ?string $baselinePath): array
+    private function rerunOptions(Context $context, bool $offline, ?string $composer, bool $ci, ?string $baselinePath, ?string $root): array
     {
         $options = [];
+
+        if ($context->isPackage()) {
+            $options[] = '--package';
+
+            $cwd = getcwd();
+
+            if ($root !== null && $root !== '' && ($cwd === false || realpath($cwd) !== realpath($root))) {
+                $options[] = '--root='.self::quote($root);
+            }
+        }
 
         if ($offline) {
             $options[] = '--offline';
@@ -121,7 +143,7 @@ final class ReportBuilder
             $options[] = '--composer='.self::quote($composer);
         }
 
-        $default = $this->baselinePath();
+        $default = $this->baselinePath(null, $root);
 
         if ($baselinePath === null) {
             if ($default !== null && is_file($default)) {
@@ -139,8 +161,12 @@ final class ReportBuilder
         return preg_match('/[\s"\']/', $value) === 1 ? '"'.str_replace('"', '\"', $value).'"' : $value;
     }
 
-    public function profileFor(bool $forceProduction): Profile
+    public function profileFor(bool $forceProduction, bool $package = false): Profile
     {
+        if ($package) {
+            return Profile::Package;
+        }
+
         $environments = (array) $this->app->make('config')->get('scorecard.production_environments', ['production']);
 
         return $forceProduction || in_array($this->app->environment(), $environments, true)
@@ -152,7 +178,7 @@ final class ReportBuilder
      * Absolute path of the baseline file, from the override or the config.
      * Null when the config sets no baseline.
      */
-    public function baselinePath(?string $override = null): ?string
+    public function baselinePath(?string $override = null, ?string $root = null): ?string
     {
         $path = $override ?? $this->app->make('config')->get('scorecard.baseline', 'scorecard-baseline.json');
 
@@ -160,7 +186,7 @@ final class ReportBuilder
             return null;
         }
 
-        return preg_match('~^([a-zA-Z]:[\\\\/]|[\\\\/])~', $path) === 1 ? $path : $this->app->basePath($path);
+        return preg_match('~^([a-zA-Z]:[\\\\/]|[\\\\/])~', $path) === 1 ? $path : rtrim($root ?? $this->app->basePath(), '/\\').DIRECTORY_SEPARATOR.$path;
     }
 
     public function displayPath(string $path): string

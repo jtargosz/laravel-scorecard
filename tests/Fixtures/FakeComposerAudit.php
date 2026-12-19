@@ -11,12 +11,18 @@ final class FakeComposerAudit implements ComposerAudit
 
     public ?string $composer = null;
 
+    public ?bool $package = null;
+
+    public ?string $basePath = null;
+
     public function __construct(private AuditResult $result) {}
 
-    public function audit(string $basePath, ?string $composer = null): AuditResult
+    public function audit(string $basePath, ?string $composer = null, bool $package = false): AuditResult
     {
         $this->calls++;
         $this->composer = $composer;
+        $this->package = $package;
+        $this->basePath = $basePath;
 
         return $this->result;
     }

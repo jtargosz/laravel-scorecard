@@ -218,7 +218,8 @@ final class ConsoleRenderer
     {
         $skipped = $report->withStatus(Status::Skipped);
         $productionOnly = array_filter($skipped, static fn (CheckRun $run): bool => $run->result->reason === Runner::PRODUCTION_ONLY);
-        $otherSkipped = array_filter($skipped, static fn (CheckRun $run): bool => $run->result->reason !== Runner::PRODUCTION_ONLY);
+        $notForPackages = array_filter($skipped, static fn (CheckRun $run): bool => $run->result->reason === Runner::NOT_FOR_PACKAGES);
+        $otherSkipped = array_filter($skipped, static fn (CheckRun $run): bool => $run->result->reason !== Runner::PRODUCTION_ONLY && $run->result->reason !== Runner::NOT_FOR_PACKAGES);
 
         $suggestions = count($report->suggestions());
 
@@ -246,6 +247,15 @@ final class ConsoleRenderer
 
         foreach ($otherSkipped as $run) {
             $output->writeln(sprintf('  <fg=gray>Skipped %s: %s</>', $this->e($run->check->id()), $this->e((string) $run->result->reason)));
+        }
+
+        if ($notForPackages !== []) {
+            $output->writeln(sprintf(
+                '  <fg=gray>%d %s a running app and %s not run for a package.</>',
+                count($notForPackages),
+                count($notForPackages) === 1 ? 'check needs' : 'checks need',
+                count($notForPackages) === 1 ? 'is' : 'are'
+            ));
         }
 
         if ($productionOnly !== [] && $report->profile !== Profile::Production) {

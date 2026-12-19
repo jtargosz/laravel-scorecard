@@ -2,6 +2,7 @@
 
 namespace Jtargosz\Scorecard\Tests\Unit;
 
+use Jtargosz\Scorecard\Engine\Profile;
 use Jtargosz\Scorecard\Report\ShieldsBadge;
 use Jtargosz\Scorecard\Report\SvgBadge;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -41,5 +42,24 @@ class ShieldsBadgeTest extends TestCase
         $this->assertSame('#'.$color, SvgBadge::color($score));
         $this->assertGreaterThanOrEqual(300, $data['cacheSeconds'], 'shields ignores less');
         $this->assertStringEndsWith("}\n", $json);
+    }
+
+    public function test_a_package_has_its_own_label(): void
+    {
+        $this->assertSame('laravel scorecard', SvgBadge::labelFor(Profile::Development));
+        $this->assertSame('laravel scorecard', SvgBadge::labelFor(Profile::Production));
+        $this->assertSame('laravel scorecard (package)', SvgBadge::labelFor(Profile::Package));
+
+        $data = json_decode(ShieldsBadge::render(92, SvgBadge::PACKAGE_LABEL), true);
+        $this->assertSame('laravel scorecard (package)', $data['label']);
+        $this->assertSame('92', $data['message']);
+
+        $svg = SvgBadge::render(92, SvgBadge::PACKAGE_LABEL);
+        $this->assertNotFalse(simplexml_load_string($svg));
+        $this->assertStringContainsString('aria-label="laravel scorecard (package): 92"', $svg);
+
+        preg_match('/width="(\d+)"/', SvgBadge::render(92), $plain);
+        preg_match('/width="(\d+)"/', $svg, $wide);
+        $this->assertGreaterThan((int) $plain[1], (int) $wide[1], 'the longer label makes the badge wider');
     }
 }

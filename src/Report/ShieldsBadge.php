@@ -14,11 +14,11 @@ final class ShieldsBadge
     /** Shields keeps the badge at most this long; it does not allow less than 300. */
     private const CACHE_SECONDS = 300;
 
-    public static function render(?int $score): string
+    public static function render(?int $score, string $label = SvgBadge::LABEL): string
     {
         $data = [
             'schemaVersion' => 1,
-            'label' => SvgBadge::LABEL,
+            'label' => $label,
             'message' => $score === null ? 'n/a' : (string) $score,
             // Shields takes hex colors without the #.
             'color' => ltrim(SvgBadge::color($score), '#'),

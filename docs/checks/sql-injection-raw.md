@@ -4,7 +4,7 @@
 
 | Category | Severity | Runs | Precision |
 |---|---|---|---|
-| Security | high | always | medium |
+| Security | high | always, also in package mode | medium |
 
 ## Why it matters
 

@@ -36,6 +36,11 @@ final class VulnerableDependencies extends Check
         return Category::Security;
     }
 
+    public function appliesToPackages(): bool
+    {
+        return true;
+    }
+
     public function severity(): Severity
     {
         return $this->severity;
@@ -57,6 +62,7 @@ final class VulnerableDependencies extends Check
             'Run `composer update vendor/package` for each listed package, or `composer update` to update everything within your constraints.',
             'If the fix needs a new major version, raise the constraint in composer.json and follow the package upgrade guide.',
             'Run `composer audit` to see every advisory with links.',
+            'In a package, widen the constraint in composer.json so that a patched release is allowed, or raise its minimum past the vulnerable versions: a package cannot update the dependencies of its users.',
         ];
     }
 
@@ -68,9 +74,24 @@ final class VulnerableDependencies extends Check
             return CheckResult::skipped($result->failure);
         }
 
+        $advisoriesByPackage = $result->byPackage();
+        $constraints = [];
+
+        // A package decides only about what it requires itself, and what is installed
+        // after a composer update is the newest its constraint allows. If that is
+        // still vulnerable, the constraint keeps its users on vulnerable versions.
+        if ($context->isPackage()) {
+            $constraints = $context->composer()->runtimeRequirements();
+            $advisoriesByPackage = array_filter(
+                $advisoriesByPackage,
+                static fn (array $advisories, string $package): bool => isset($constraints[strtolower($package)]),
+                ARRAY_FILTER_USE_BOTH
+            );
+        }
+
         $issues = [];
 
-        foreach ($result->byPackage() as $package => $advisories) {
+        foreach ($advisoriesByPackage as $package => $advisories) {
             $worst = $advisories[0];
 
             if ($worst->severity === 'critical') {
@@ -78,8 +99,8 @@ final class VulnerableDependencies extends Check
             }
 
             $issues[] = new Issue(
-                $this->message($package, $advisories),
-                file: 'composer.lock',
+                $this->message($package, $advisories, $constraints[strtolower($package)] ?? null),
+                file: $context->isPackage() ? 'composer.json' : 'composer.lock',
                 snippet: $package,
             );
         }
@@ -90,15 +111,16 @@ final class VulnerableDependencies extends Check
     /**
      * @param  list<Advisory>  $advisories
      */
-    private function message(string $package, array $advisories): string
+    private function message(string $package, array $advisories, ?string $constraint = null): string
     {
         $worst = $advisories[0];
         $version = $this->installedVersion($package);
 
         return sprintf(
-            '%s%s has %d security %s%s: %s.',
+            '%s%s%s has %d security %s%s: %s.',
             $package,
             $version !== null ? ' '.$version : '',
+            $constraint !== null ? sprintf(', installed under your constraint "%s",', $constraint) : '',
             count($advisories),
             count($advisories) === 1 ? 'advisory' : 'advisories',
             $worst->severity !== null ? sprintf(', the most severe %s', $worst->severity) : '',

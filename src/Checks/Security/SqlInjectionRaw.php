@@ -58,6 +58,11 @@ final class SqlInjectionRaw extends Check
         return Category::Security;
     }
 
+    public function appliesToPackages(): bool
+    {
+        return true;
+    }
+
     public function severity(): Severity
     {
         return Severity::High;

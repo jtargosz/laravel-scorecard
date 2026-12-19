@@ -4,7 +4,7 @@
 
 | Category | Severity | Runs | Precision |
 |---|---|---|---|
-| Security | high, critical with a critical advisory | always, needs the network (skipped with --offline) | very-high |
+| Security | high, critical with a critical advisory | always, also in package mode, needs the network (skipped with --offline) | very-high |
 
 ## Why it matters
 
@@ -15,6 +15,7 @@ These package versions have published vulnerabilities. Attackers scan for them, 
 1. Run `composer update vendor/package` for each listed package, or `composer update` to update everything within your constraints.
 2. If the fix needs a new major version, raise the constraint in composer.json and follow the package upgrade guide.
 3. Run `composer audit` to see every advisory with links.
+4. In a package, widen the constraint in composer.json so that a patched release is allowed, or raise its minimum past the vulnerable versions: a package cannot update the dependencies of its users.
 
 ## Check the fix
 
