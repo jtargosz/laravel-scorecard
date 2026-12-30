@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The project follows [Se
 - The badge of a package is labelled "laravel scorecard (package)". The JSON report has `profile: "package"` (schema version stays 1).
 - In package mode, reports suggest `vendor/bin/testbench scorecard --package` commands, or `php artisan scorecard --package --root=…` when run from another directory.
 - `env-call-outside-config` in package mode accepts a `config/` directory anywhere in the package, for example `src/config`.
+- A single `.php` file listed in `scorecard.paths` is now scanned. Before, it was skipped without a word.
 
 ## [0.2.1] - 2026-12-18
 
