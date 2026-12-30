@@ -51,16 +51,21 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   scorecard:
     runs-on: ubuntu-latest
     permissions:
-      contents: write          # push the badge to the scorecard branch
+      contents: read
       security-events: write   # upload SARIF to Code Scanning
       actions: read            # needed by the SARIF upload in private repositories
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -88,10 +93,32 @@ jobs:
           sarif_file: scorecard.sarif
           category: laravel-scorecard
 
+      - name: Keep the badge for the publish job
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: scorecard-badge
+          path: scorecard-badge.json
+          retention-days: 1
+
+  # A job of its own, so the token that can push is not available to the
+  # code of the dependencies.
+  badge:
+    needs: scorecard
+    # !cancelled(): the badge must also update when --fail-on failed the job.
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # push the badge to the scorecard branch
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: scorecard-badge
+
       # The scorecard branch holds one commit with badge.json, replaced on
       # every push, so your default branch gets no commits.
       - name: Publish the badge
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -112,9 +139,11 @@ Then add the badge to your README, with your owner and repository name:
 [![Laravel Scorecard](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/OWNER/REPOSITORY/scorecard/badge.json)](https://github.com/jtargosz/laravel-scorecard)
 ```
 
+The first job runs the code of your dependencies, so its token cannot push. The second job publishes the badge.
+
 The badge reads "laravel scorecard (package)", so nobody mistakes it for the score of an app. It shows a new score about five minutes after the push, because GitHub and Shields cache the file.
 
-[The guide for apps](ci/github-actions.md#choices-in-this-workflow) explains the choices in this workflow. For a private repository, which Shields.io cannot read, see [Badge in a private repository](ci/github-actions.md#badge-in-a-private-repository) and use the `vendor/bin/testbench scorecard --package` command there.
+[The guide for apps](ci/github-actions.md#choices-in-this-workflow) explains the choices in this workflow. Shields.io cannot read a private repository. There, commit an SVG badge made with `--badge` instead, as in [Badge in a private repository](ci/github-actions.md#badge-in-a-private-repository). The job that commits it needs `contents: write` and the default `persist-credentials` of the checkout.
 
 ## What the badge says
 
