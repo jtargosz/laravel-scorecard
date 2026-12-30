@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The project follows [Se
 
 ## [Unreleased]
 
+- The workflow in `docs/packages.md` publishes the badge from a separate job, so the token that can push is not available to the code of the dependencies. If you copied the 0.3.0 workflow, replace it.
+
 ## [0.3.0] - 2026-12-30
 
 - Package profile: `--package` (and `--root=<dir>`) scores the code of a Composer package. It runs the 10 checks that do not need a running app, skips the others with a note, and leaves a category without checks as n/a. See `docs/packages.md`.

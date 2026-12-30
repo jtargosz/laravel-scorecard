@@ -2,6 +2,7 @@
 
 [![tests](https://github.com/jtargosz/laravel-scorecard/actions/workflows/tests.yml/badge.svg)](https://github.com/jtargosz/laravel-scorecard/actions/workflows/tests.yml)
 [![fresh skeletons](https://github.com/jtargosz/laravel-scorecard/actions/workflows/skeletons.yml/badge.svg)](https://github.com/jtargosz/laravel-scorecard/actions/workflows/skeletons.yml)
+[![Laravel Scorecard](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jtargosz/laravel-scorecard/scorecard/badge.json)](docs/packages.md#what-the-badge-says)
 [![Latest version](https://img.shields.io/packagist/v/jtargosz/laravel-scorecard)](https://packagist.org/packages/jtargosz/laravel-scorecard)
 [![Total downloads](https://img.shields.io/packagist/dt/jtargosz/laravel-scorecard)](https://packagist.org/packages/jtargosz/laravel-scorecard)
 [![PHP](https://img.shields.io/packagist/php-v/jtargosz/laravel-scorecard)](https://packagist.org/packages/jtargosz/laravel-scorecard)
