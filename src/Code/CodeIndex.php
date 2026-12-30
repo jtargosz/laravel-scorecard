@@ -163,7 +163,7 @@ final class CodeIndex
     }
 
     /**
-     * PHP files under the scanned paths, keyed by their path relative to the
+     * PHP files in and under the scanned paths, keyed by their path relative to the
      * root, in a stable order. Excluded directories are never entered, which
      * matters when the whole project is scanned and vendor/ holds most files.
      *
@@ -177,7 +177,18 @@ final class CodeIndex
             $relative = self::normalizePath($path);
             $directory = $relative === '' ? $this->root : $this->root.'/'.$relative;
 
-            if (! is_dir($directory) || ($relative !== '' && $this->excluded($relative))) {
+            if ($relative !== '' && $this->excluded($relative)) {
+                continue;
+            }
+
+            // A single file, such as a "files" autoload entry of a package.
+            if (str_ends_with($relative, '.php') && is_file($directory)) {
+                $files[$relative] = new SplFileInfo($directory);
+
+                continue;
+            }
+
+            if (! is_dir($directory)) {
                 continue;
             }
 

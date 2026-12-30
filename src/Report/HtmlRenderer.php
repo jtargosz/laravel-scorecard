@@ -320,7 +320,7 @@ final class HtmlRenderer
             $lines[] = '</ol>';
         }
         $lines[] = '<h4>Check the fix</h4>';
-        $lines[] = sprintf('<pre><code>%s</code></pre>', $this->e($check->verify()));
+        $lines[] = sprintf('<pre><code>%s</code></pre>', $this->e($report->verifyCommand($check)));
         $lines[] = sprintf('<p><a href="%s" rel="noopener noreferrer">Docs</a></p>', $this->e(Scorecard::docsUrl($check->id())));
         $lines[] = '</div>';
         $lines[] = '</details>';

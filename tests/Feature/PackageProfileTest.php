@@ -12,9 +12,12 @@ use Jtargosz\Scorecard\Dependencies\ComposerAudit;
 use Jtargosz\Scorecard\Dependencies\ProcessComposerAudit;
 use Jtargosz\Scorecard\Engine\CheckRun;
 use Jtargosz\Scorecard\Engine\Context;
+use Jtargosz\Scorecard\Engine\Invocation;
 use Jtargosz\Scorecard\Engine\Profile;
 use Jtargosz\Scorecard\Engine\ReportBuilder;
 use Jtargosz\Scorecard\Engine\Runner;
+use Jtargosz\Scorecard\Report\AgentRenderer;
+use Jtargosz\Scorecard\Report\JsonRenderer;
 use Jtargosz\Scorecard\Report\Report;
 use Jtargosz\Scorecard\Tests\Fixtures\FakeComposerAudit;
 use Jtargosz\Scorecard\Tests\Fixtures\ReportSchema;
@@ -90,6 +93,30 @@ class PackageProfileTest extends TestCase
         }
 
         $this->assertSame(['src/Settings.php'], $files);
+    }
+
+    public function test_a_file_autoloaded_from_the_package_root_is_scanned(): void
+    {
+        file_put_contents($this->package.'/helpers.php', "<?php\n\nfunction widget(\$value)\n{\n    dd(\$value);\n}\n");
+        file_put_contents($this->package.'/composer.json', json_encode([
+            'name' => 'acme/widgets',
+            'autoload' => ['files' => ['helpers.php']],
+        ]));
+
+        $files = array_column($this->checkRun($this->build(), 'debug-calls-left')->result->issues, 'file');
+
+        $this->assertSame(['helpers.php'], $files);
+    }
+
+    public function test_a_package_without_php_files_gets_no_score_and_no_badge(): void
+    {
+        unlink($this->package.'/src/WidgetController.php');
+        unlink($this->package.'/config/widgets.php');
+        $badge = $this->temporaryDirectory().'/badge.json';
+
+        $this->assertSame(2, Artisan::call('scorecard', ['--package' => true, '--root' => $this->package, '--offline' => true, '--badge-json' => $badge]));
+        $this->assertStringContainsString('There are no PHP files to score', Artisan::output());
+        $this->assertFileDoesNotExist($badge);
     }
 
     public function test_a_clean_package_scores_100(): void
@@ -254,11 +281,39 @@ class PackageProfileTest extends TestCase
         $this->assertSame(2, Artisan::call('scorecard:baseline', ['--package' => true, '--root' => $empty]));
     }
 
-    public function test_the_agent_report_repeats_the_package_options(): void
+    public function test_the_reports_suggest_commands_that_work_for_a_package(): void
     {
         $report = $this->build();
+        $command = 'php artisan scorecard --package --root='.Invocation::quote($this->package);
 
-        $this->assertSame(['--package', '--root='.$this->package, '--offline'], $report->rerunOptions);
+        $this->assertSame($command, $report->command);
+        $this->assertSame(['--offline'], $report->rerunOptions);
+
+        $agent = (new AgentRenderer)->render($report);
+        $this->assertStringContainsString('Verify: `'.$command.' --only=sql-injection-raw`', $agent);
+        $this->assertStringContainsString('run `'.$command.' --format=agent` again', $agent);
+        $this->assertStringNotContainsString('`php artisan scorecard --only=', $agent);
+        $this->assertStringNotContainsString('`php artisan scorecard --format=', $agent);
+
+        $json = json_decode((new JsonRenderer)->render($report), true);
+        foreach ($json['checks'] as $check) {
+            $this->assertSame($command.' --only='.$check['id'], $check['verify']);
+        }
+    }
+
+    public function test_in_the_package_directory_the_suggested_command_uses_testbench(): void
+    {
+        $previous = (string) getcwd();
+        chdir($this->package);
+
+        try {
+            $this->assertSame('vendor/bin/testbench scorecard --package', $this->build()->command);
+            $this->assertSame('vendor/bin/testbench scorecard:baseline --package', Invocation::command('scorecard:baseline', $this->package));
+        } finally {
+            chdir($previous);
+        }
+
+        $this->assertSame('php artisan scorecard', Invocation::command('scorecard'));
     }
 
     private function build(bool $offline = true): Report

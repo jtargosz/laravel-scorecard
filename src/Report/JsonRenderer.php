@@ -99,7 +99,7 @@ final class JsonRenderer
             'precision' => $check->precision(),
             'why' => $check->why(),
             'fix' => $check->fixSteps(),
-            'verify' => $check->verify(),
+            'verify' => $report->verifyCommand($check),
             'suppressed' => array_map(
                 static fn (SuppressedIssue $suppressed): array => [
                     'message' => $suppressed->issue->message,

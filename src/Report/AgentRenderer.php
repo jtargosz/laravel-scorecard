@@ -36,7 +36,7 @@ final class AgentRenderer
         $lines[] = '';
 
         // Agents cut long command output, so the rules come before the items.
-        array_push($lines, ...$this->rules());
+        array_push($lines, ...$this->rules($report));
         $lines[] = '';
 
         $items = $report->fixOrder();
@@ -121,7 +121,7 @@ final class AgentRenderer
      */
     private function rerunCommand(Report $report, string $id): string
     {
-        $parts = ['php artisan scorecard --format=agent', '--only='.$id];
+        $parts = [$report->command.' --format=agent', '--only='.$id];
 
         if ($report->profile === Profile::Production) {
             $parts[] = '--production';
@@ -190,7 +190,7 @@ final class AgentRenderer
         }
 
         $lines[] = '';
-        $lines[] = 'Verify: `'.$check->verify().'`';
+        $lines[] = 'Verify: `'.$report->verifyCommand($check).'`';
         $lines[] = '';
 
         return $lines;
@@ -275,7 +275,7 @@ final class AgentRenderer
     /**
      * @return list<string>
      */
-    private function rules(): array
+    private function rules(Report $report): array
     {
         return [
             '## Rules',
@@ -283,7 +283,7 @@ final class AgentRenderer
             '- Fix the cause in the application code or configuration.',
             '- Do not disable checks, add `scorecard-ignore` comments or change the baseline unless the user asks for it.',
             '- Never print, log or commit secret values such as APP_KEY, passwords or API tokens.',
-            '- When done, run `php artisan scorecard --format=agent` again and report the score change to the user.',
+            '- When done, run `'.$report->command.' --format=agent` again and report the score change to the user.',
         ];
     }
 }

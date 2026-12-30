@@ -39,10 +39,12 @@ class PackageLayoutTest extends TestCase
             mkdir($this->root.'/'.$directory, 0775, true);
         }
 
+        file_put_contents($this->root.'/old/Helpers.php', "<?php\n");
+
         $layout = new PackageLayout($this->root);
 
         $this->assertSame('acme/widgets', $layout->name());
-        $this->assertSame(['src', 'lib/extra', 'lib/more', 'legacy', 'old', 'config', 'routes', 'resources/views'], $layout->paths());
+        $this->assertSame(['src', 'lib/extra', 'lib/more', 'legacy', 'old/Helpers.php', 'config', 'routes', 'resources/views'], $layout->paths());
         $this->assertContains('tests', PackageLayout::EXCLUDE);
         $this->assertContains('workbench', PackageLayout::EXCLUDE);
     }
@@ -53,7 +55,6 @@ class PackageLayoutTest extends TestCase
             'A\\' => '../outside',
             'B\\' => '/etc',
             'C\\' => 'C:\\Windows',
-            'D\\' => '',
             'E\\' => 'missing/',
             'F\\' => 'src',
         ]]]);
@@ -65,13 +66,36 @@ class PackageLayoutTest extends TestCase
     public function test_a_package_without_autoload_directories_is_read_from_src(): void
     {
         $this->composer(['name' => 'acme/plain']);
+        mkdir($this->root.'/src');
 
         $this->assertSame(['src'], (new PackageLayout($this->root))->paths());
+    }
+
+    public function test_code_in_the_root_of_the_package_is_scanned(): void
+    {
+        $this->composer(['autoload' => ['psr-4' => ['Acme\\' => '']]]);
+        mkdir($this->root.'/config');
+
+        $this->assertSame(['', 'config'], (new PackageLayout($this->root))->paths());
+    }
+
+    public function test_psr_0_directories_are_read_and_src_is_the_fallback_next_to_other_folders(): void
+    {
+        mkdir($this->root.'/lib');
+        mkdir($this->root.'/src');
+        mkdir($this->root.'/config');
+
+        $this->composer(['autoload' => ['psr-0' => ['Acme_' => 'lib/']]]);
+        $this->assertSame(['lib', 'config'], (new PackageLayout($this->root))->paths());
+
+        $this->composer(['name' => 'acme/plain']);
+        $this->assertSame(['src', 'config'], (new PackageLayout($this->root))->paths());
     }
 
     public function test_a_broken_composer_json_gives_no_name(): void
     {
         file_put_contents($this->root.'/composer.json', '{not json');
+        mkdir($this->root.'/src');
 
         $layout = new PackageLayout($this->root);
 

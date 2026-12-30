@@ -62,6 +62,14 @@ final class ReportBuilder
                 'Package mode: scored the code%s. Checks that need a running app are not run, so a category can be n/a.',
                 $name !== null ? ' of '.$name : ''
             ));
+
+            // A score of code nobody read would put a perfect badge on a package.
+            if ($context->code()->phpFiles() === [] && $context->code()->bladeFiles() === []) {
+                throw new RuntimeException(sprintf(
+                    'There are no PHP files to score in %s. The scorecard reads the autoload directories in composer.json.',
+                    $context->root()
+                ));
+            }
         }
 
         $disabled = array_values(array_map('strval', (array) $context->config('scorecard.disabled', [])));
@@ -107,6 +115,7 @@ final class ReportBuilder
             $baselined,
             $baselineFile,
             $this->rerunOptions($context, $offline, $composer, $ci, $baselinePath, $root),
+            Invocation::command('scorecard', $context->isPackage() ? $context->root() : null),
         );
     }
 
@@ -121,16 +130,6 @@ final class ReportBuilder
     {
         $options = [];
 
-        if ($context->isPackage()) {
-            $options[] = '--package';
-
-            $cwd = getcwd();
-
-            if ($root !== null && $root !== '' && ($cwd === false || realpath($cwd) !== realpath($root))) {
-                $options[] = '--root='.self::quote($root);
-            }
-        }
-
         if ($offline) {
             $options[] = '--offline';
         }
@@ -140,7 +139,7 @@ final class ReportBuilder
         }
 
         if ($composer !== null && $composer !== '') {
-            $options[] = '--composer='.self::quote($composer);
+            $options[] = '--composer='.Invocation::quote($composer);
         }
 
         $default = $this->baselinePath(null, $root);
@@ -150,15 +149,10 @@ final class ReportBuilder
                 $options[] = '--no-baseline';
             }
         } elseif ($baselinePath !== $default) {
-            $options[] = '--baseline='.self::quote($context->relativePath($baselinePath));
+            $options[] = '--baseline='.Invocation::quote($context->relativePath($baselinePath));
         }
 
         return $options;
-    }
-
-    private static function quote(string $value): string
-    {
-        return preg_match('/[\s"\']/', $value) === 1 ? '"'.str_replace('"', '\"', $value).'"' : $value;
     }
 
     public function profileFor(bool $forceProduction, bool $package = false): Profile
@@ -280,12 +274,13 @@ final class ReportBuilder
 
         if ($stale > 0) {
             $context->note(sprintf(
-                '%d %s in %s no longer %s an issue, %s fixed or changed. Run `php artisan scorecard:baseline` to update it.',
+                '%d %s in %s no longer %s an issue, %s fixed or changed. Run `%s` to update it.',
                 $stale,
                 $stale === 1 ? 'entry' : 'entries',
                 $display,
                 $stale === 1 ? 'matches' : 'match',
-                $stale === 1 ? 'it was' : 'they were'
+                $stale === 1 ? 'it was' : 'they were',
+                Invocation::command('scorecard:baseline', $context->isPackage() ? $context->root() : null)
             ));
         }
 

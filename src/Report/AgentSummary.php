@@ -120,7 +120,7 @@ final class AgentSummary
             'moreIssues' => max(0, count($run->result->issues) - self::MAX_ISSUES_PER_FIX),
             'moreNewIssues' => self::moreNewIssues($report, $run),
             'fix' => $check->fixSteps(),
-            'verify' => $check->verify(),
+            'verify' => $report->verifyCommand($check),
         ];
     }
 }

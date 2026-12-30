@@ -3,8 +3,8 @@
 namespace Jtargosz\Scorecard\Compat;
 
 /**
- * Where the code of a Composer package lives: the autoload directories in
- * its composer.json, plus the folders Laravel packages conventionally use
+ * Where the code of a Composer package lives: what its composer.json
+ * autoloads, plus the folders Laravel packages conventionally use
  * for config, migrations, routes and views. Tests and the Testbench
  * workbench are not the package's own code and are left out.
  */
@@ -49,7 +49,8 @@ final class PackageLayout
     }
 
     /**
-     * Directories to scan, relative to the root, without duplicates.
+     * Directories and single files to scan, relative to the root, without
+     * duplicates. The root of the package is "".
      *
      * @return list<string>
      */
@@ -57,27 +58,21 @@ final class PackageLayout
     {
         $paths = [];
 
-        foreach ($this->autoloadDirectories() as $directory) {
-            $paths[$directory] = true;
+        // A package without an autoload section keeps its code in src/ by convention.
+        foreach ([...($this->autoloadPaths() ?: ['src']), ...self::CONVENTIONAL] as $path) {
+            $paths[$path] = true;
         }
 
-        foreach (self::CONVENTIONAL as $directory) {
-            $paths[$directory] = true;
-        }
-
-        $existing = array_values(array_filter(
-            array_keys($paths),
-            fn (string $directory): bool => is_dir($this->root.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $directory))
+        return array_values(array_filter(
+            array_map('strval', array_keys($paths)),
+            fn (string $path): bool => file_exists($this->root.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $path))
         ));
-
-        // A package without autoload directories keeps its code in src/ by convention.
-        return $existing === [] ? ['src'] : $existing;
     }
 
     /**
      * @return list<string>
      */
-    private function autoloadDirectories(): array
+    private function autoloadPaths(): array
     {
         $autoload = $this->composer()['autoload'] ?? null;
 
@@ -85,57 +80,53 @@ final class PackageLayout
             return [];
         }
 
-        $directories = [];
+        $entries = [];
 
-        // PSR-4 maps a namespace to a directory or a list of them.
-        foreach (is_array($autoload['psr-4'] ?? null) ? $autoload['psr-4'] : [] as $target) {
-            foreach (is_array($target) ? $target : [$target] as $directory) {
-                $directories[] = $directory;
+        // PSR-4 and PSR-0 map a namespace to a directory or a list of them.
+        foreach (['psr-4', 'psr-0'] as $standard) {
+            foreach (is_array($autoload[$standard] ?? null) ? $autoload[$standard] : [] as $target) {
+                foreach (is_array($target) ? $target : [$target] as $directory) {
+                    $entries[] = $directory;
+                }
             }
         }
 
-        // Classmap entries are directories or single files; a file stands for its folder.
-        foreach (is_array($autoload['classmap'] ?? null) ? $autoload['classmap'] : [] as $entry) {
-            if (! is_string($entry)) {
-                continue;
+        // Classmap entries are directories or single files, "files" entries are files.
+        foreach (['classmap', 'files'] as $type) {
+            foreach (is_array($autoload[$type] ?? null) ? $autoload[$type] : [] as $entry) {
+                $entries[] = $entry;
             }
-
-            $directories[] = str_ends_with($entry, '.php') ? dirname($entry) : $entry;
         }
 
         $normalized = [];
 
-        foreach ($directories as $directory) {
-            $path = self::normalize($directory);
+        foreach ($entries as $entry) {
+            $path = self::normalize($entry);
 
             if ($path !== null) {
                 $normalized[$path] = true;
             }
         }
 
-        return array_keys($normalized);
+        return array_map('strval', array_keys($normalized));
     }
 
     /**
-     * "./src/", "src\\Http" and "src" as "src" and "src/Http"; null for the
-     * root itself, an absolute path or one that leaves the package.
+     * "./src/", "src\\Http" and "src" as "src" and "src/Http", and the root of
+     * the package as ""; null for an absolute path or one that leaves it.
      */
-    private static function normalize(mixed $directory): ?string
+    private static function normalize(mixed $path): ?string
     {
-        if (! is_string($directory)) {
+        if (! is_string($path) || preg_match('~^([a-zA-Z]:|[/\\\\])~', $path) === 1) {
             return null;
         }
 
         $segments = array_values(array_filter(
-            explode('/', str_replace('\\', '/', $directory)),
+            explode('/', str_replace('\\', '/', $path)),
             static fn (string $segment): bool => $segment !== '' && $segment !== '.'
         ));
 
-        if ($segments === [] || in_array('..', $segments, true) || preg_match('~^([a-zA-Z]:|/)~', $directory) === 1) {
-            return null;
-        }
-
-        return implode('/', $segments);
+        return in_array('..', $segments, true) ? null : implode('/', $segments);
     }
 
     /**

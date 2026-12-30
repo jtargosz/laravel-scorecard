@@ -75,10 +75,11 @@ final class GithubRenderer
 
         if ($hidden > 0) {
             $summary .= sprintf(
-                ' · %d %s not shown as annotations, GitHub shows %d of each type per step. Run php artisan scorecard to see all.',
+                ' · %d %s not shown as annotations, GitHub shows %d of each type per step. Run %s to see all.',
                 $hidden,
                 $hidden === 1 ? 'issue' : 'issues',
-                self::PER_TYPE_LIMIT
+                self::PER_TYPE_LIMIT,
+                $report->command
             );
         }
 

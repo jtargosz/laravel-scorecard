@@ -4,6 +4,7 @@ namespace Jtargosz\Scorecard\Console;
 
 use Illuminate\Console\Command;
 use Jtargosz\Scorecard\Checks\Severity;
+use Jtargosz\Scorecard\Engine\Invocation;
 use Jtargosz\Scorecard\Engine\ReportBuilder;
 use Jtargosz\Scorecard\Report\AgentRenderer;
 use Jtargosz\Scorecard\Report\ConsoleRenderer;
@@ -109,7 +110,11 @@ class ScorecardCommand extends Command
             $baselinePath = $builder->baselinePath($explicit, $root);
 
             if ($explicit !== null && ($baselinePath === null || ! is_file($baselinePath))) {
-                return $this->invalid(sprintf('The baseline file %s does not exist. Create it with `php artisan scorecard:baseline`.', $explicit));
+                return $this->invalid(sprintf(
+                    'The baseline file %s does not exist. Create it with `%s`.',
+                    $explicit,
+                    Invocation::command('scorecard:baseline', $root)
+                ));
             }
         }
 

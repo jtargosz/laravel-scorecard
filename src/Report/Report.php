@@ -4,6 +4,7 @@ namespace Jtargosz\Scorecard\Report;
 
 use DateTimeImmutable;
 use Jtargosz\Scorecard\Baseline\Fingerprint;
+use Jtargosz\Scorecard\Checks\Check;
 use Jtargosz\Scorecard\Checks\Issue;
 use Jtargosz\Scorecard\Checks\Severity;
 use Jtargosz\Scorecard\Checks\Status;
@@ -27,6 +28,7 @@ final class Report
      * @param  array<string, true>  $baselined  fingerprints of issues found in the baseline
      * @param  string|null  $baselineFile  the baseline in use, null when none
      * @param  list<string>  $rerunOptions  options that repeat this run, such as --offline, for commands the report suggests
+     * @param  string  $command  runs the scorecard on the same project again
      */
     public function __construct(
         public readonly string $toolVersion,
@@ -43,8 +45,19 @@ final class Report
         public readonly array $baselined = [],
         public readonly ?string $baselineFile = null,
         public readonly array $rerunOptions = [],
+        public readonly string $command = 'php artisan scorecard',
     ) {
         $this->generatedAt = $generatedAt ?? new DateTimeImmutable;
+    }
+
+    /**
+     * The command that confirms the fix of a check.
+     */
+    public function verifyCommand(Check $check): string
+    {
+        return $this->profile === Profile::Package
+            ? $this->command.' --only='.$check->id()
+            : $check->verify();
     }
 
     /**

@@ -54,7 +54,7 @@ final class SarifRenderer
 
             if (! isset($ruleIndex[$id])) {
                 $ruleIndex[$id] = count($rules);
-                $rules[] = $this->rule($run->check);
+                $rules[] = $this->rule($run->check, $report->verifyCommand($run->check));
             }
         }
 
@@ -105,7 +105,7 @@ final class SarifRenderer
     /**
      * @return array<string, mixed>
      */
-    private function rule(Check $check): array
+    private function rule(Check $check, string $verify): array
     {
         $severity = $check->severity();
         $tags = array_values(array_unique([$check->category()->value, 'laravel']));
@@ -132,8 +132,8 @@ final class SarifRenderer
             'shortDescription' => ['text' => self::limit($check->title())],
             'fullDescription' => ['text' => self::limit($check->why())],
             'help' => [
-                'text' => $this->helpText($check),
-                'markdown' => $this->helpMarkdown($check),
+                'text' => $this->helpText($check, $verify),
+                'markdown' => $this->helpMarkdown($check, $verify),
             ],
             'helpUri' => Scorecard::docsUrl($check->id()),
             'defaultConfiguration' => ['level' => self::level($severity)],
@@ -207,7 +207,7 @@ final class SarifRenderer
         };
     }
 
-    private function helpText(Check $check): string
+    private function helpText(Check $check, string $verify): string
     {
         $lines = [$check->why(), '', 'Fix:'];
 
@@ -216,12 +216,12 @@ final class SarifRenderer
         }
 
         $lines[] = '';
-        $lines[] = 'Verify: '.$check->verify();
+        $lines[] = 'Verify: '.$verify;
 
         return implode("\n", $lines);
     }
 
-    private function helpMarkdown(Check $check): string
+    private function helpMarkdown(Check $check, string $verify): string
     {
         $lines = ['**'.$check->title().'**', '', $check->why(), '', '**Fix**', ''];
 
@@ -230,7 +230,7 @@ final class SarifRenderer
         }
 
         $lines[] = '';
-        $lines[] = '**Verify:** `'.$check->verify().'`';
+        $lines[] = '**Verify:** `'.$verify.'`';
         $lines[] = '';
         $lines[] = sprintf('[Documentation](%s)', Scorecard::docsUrl($check->id()));
 

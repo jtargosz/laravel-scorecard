@@ -5,6 +5,7 @@ namespace Jtargosz\Scorecard\Console;
 use Illuminate\Console\Command;
 use Jtargosz\Scorecard\Baseline\Baseline;
 use Jtargosz\Scorecard\Checks\Status;
+use Jtargosz\Scorecard\Engine\Invocation;
 use Jtargosz\Scorecard\Engine\ReportBuilder;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Throwable;
@@ -76,10 +77,11 @@ class BaselineCommand extends Command
 
         $count = count($payload['issues']);
         $this->line(sprintf(
-            'Baseline with %d %s written to %s. Commit it, then run `php artisan scorecard --fail-on=high` in CI.',
+            'Baseline with %d %s written to %s. Commit it, then run `%s --fail-on=high` in CI.',
             $count,
             $count === 1 ? 'issue' : 'issues',
-            $builder->displayPath($path)
+            $builder->displayPath($path),
+            Invocation::command('scorecard', $root)
         ));
 
         $errors = $report->withStatus(Status::Error);
